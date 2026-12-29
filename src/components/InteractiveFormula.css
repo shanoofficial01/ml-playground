@@ -1,0 +1,205 @@
+.if-wrap {
+  margin: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.if-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  background: hsl(40 28% 93%);
+}
+
+.if-title {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.if-live-btn {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink-2);
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+
+.if-live-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.if-live-btn.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: hsl(164 48% 22%);
+}
+
+.if-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 3px;
+  padding: 14px 12px;
+  overflow-x: auto;
+  min-height: 54px;
+}
+
+.if-static {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 1px;
+  color: var(--ink);
+}
+
+.if-tok {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ink);
+  transition: background 140ms var(--ease), border-color 140ms var(--ease), opacity 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.if-eq.has-active .if-tok:not(.active) {
+  opacity: 0.72;
+}
+
+.if-tok:hover {
+  opacity: 1 !important;
+  transform: translateY(-1px);
+}
+
+.if-tone-a { background: hsl(24 86% 56% / 0.13); border-color: hsl(24 86% 56% / 0.25); }
+.if-tone-b { background: hsl(204 64% 47% / 0.12); border-color: hsl(204 64% 47% / 0.25); }
+.if-tone-c { background: hsl(164 48% 36% / 0.13); border-color: hsl(164 48% 36% / 0.26); }
+.if-tone-d { background: hsl(346 62% 54% / 0.12); border-color: hsl(346 62% 54% / 0.25); }
+.if-tone-ink { background: hsl(212 20% 20% / 0.07); border-color: hsl(212 20% 20% / 0.18); }
+
+.if-tok.active.if-tone-a { background: hsl(24 86% 56% / 0.24); border-color: var(--class-a); }
+.if-tok.active.if-tone-b { background: hsl(204 64% 47% / 0.22); border-color: var(--class-b); }
+.if-tok.active.if-tone-c { background: hsl(164 48% 36% / 0.23); border-color: var(--accent); }
+.if-tok.active.if-tone-d { background: hsl(346 62% 54% / 0.22); border-color: var(--class-d); }
+.if-tok.active.if-tone-ink { background: hsl(212 20% 20% / 0.14); border-color: var(--ink); }
+
+.if-sub {
+  padding: 10px 14px;
+  border-top: 1px dashed var(--line-strong);
+  background: var(--card);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.if-sub .katex-display {
+  margin: 0;
+  font-size: 0.94em;
+}
+
+.if-sub-tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.if-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.if-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.if-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.if-dot-a { background: var(--class-a); }
+.if-dot-b { background: var(--class-b); }
+.if-dot-c { background: var(--accent); }
+.if-dot-d { background: var(--class-d); }
+.if-dot-ink { background: var(--ink); }
+
+.if-label {
+  font-weight: 600;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.if-value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.if-step-btns {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.if-step-btn {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.if-step-btn:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.if-meaning {
+  font-size: 0.84rem;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.if-caption {
+  font-size: 0.8rem;
+  color: var(--ink-3);
+  margin: -8px 0 12px;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Formula } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { Callout, Panel, Segmented, Select, Stat, Toggle } from '../../components/ui'
 import { CheckIcon, CopyIcon, DownloadIcon, GripIcon, TrashIcon } from '../../components/icons'
 import { generateKeras, generatePyTorch } from '../../lib/builder/codegen'
@@ -20,6 +21,27 @@ import {
 import './LayerBuilder.css'
 
 const STORAGE_KEY = 'ml-playground:builder:v1'
+
+const SHORT_LABEL: Record<LayerKind, string> = {
+  Linear: 'Linear',
+  Conv2d: 'Conv',
+  Embedding: 'Embed',
+  LSTM: 'LSTM',
+  GRU: 'GRU',
+  MaxPool2d: 'MaxP',
+  AvgPool2d: 'AvgP',
+  AdaptiveAvgPool2d: 'AdAvg',
+  Flatten: 'Flat',
+  BatchNorm1d: 'BN1d',
+  BatchNorm2d: 'BN2d',
+  Dropout: 'Drop',
+  ReLU: 'ReLU',
+  LeakyReLU: 'LReLU',
+  GELU: 'GELU',
+  Sigmoid: 'Sigm',
+  Tanh: 'Tanh',
+  Softmax: 'Softm',
+}
 
 const TONE_COLOR: Record<string, string> = {
   core: 'hsl(204 64% 47%)',
@@ -88,17 +110,19 @@ function highlightPython(code: string) {
   return nodes
 }
 
-function loadInitialState(): { input: InputSpec; layers: LayerNode[] } {
+function loadInitialState(): { input: InputSpec; layers: LayerNode[]; presetId: string } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const parsed = JSON.parse(raw) as { input: InputSpec; layers: LayerNode[] }
-      if (parsed && parsed.input && Array.isArray(parsed.layers)) return parsed
+      const parsed = JSON.parse(raw) as { input: InputSpec; layers: LayerNode[]; presetId?: string }
+      if (parsed && parsed.input && Array.isArray(parsed.layers)) {
+        return { input: parsed.input, layers: parsed.layers, presetId: parsed.presetId ?? 'custom' }
+      }
     }
   } catch {
     // Ignore storage errors and fall back to LeNet-5 preset.
   }
-  return loadPreset(PRESETS[0])
+  return { ...loadPreset(PRESETS[0]), presetId: PRESETS[0].id }
 }
 
 export default function LayerBuilder() {
@@ -106,7 +130,7 @@ export default function LayerBuilder() {
   const [input, setInput] = useState<InputSpec>(initState.input)
   const [layers, setLayers] = useState<LayerNode[]>(initState.layers)
   const [selectedId, setSelectedId] = useState<string>('input')
-  const [presetId, setPresetId] = useState<string>('lenet')
+  const [presetId, setPresetId] = useState<string>(initState.presetId)
   const [framework, setFramework] = useState<'pytorch' | 'keras'>('pytorch')
   const [copied, setCopied] = useState(false)
   const [dropIdx, setDropIdx] = useState<number | null>(null)
@@ -114,11 +138,11 @@ export default function LayerBuilder() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ input, layers }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ input, layers, presetId }))
     } catch {
       // Ignore quota errors
     }
-  }, [input, layers])
+  }, [input, layers, presetId])
 
   const report = useMemo(() => inferArchitecture(input, layers), [input, layers])
   const code = useMemo(
@@ -227,7 +251,10 @@ export default function LayerBuilder() {
             <Select
               id="builder-preset"
               value={presetId}
-              options={PRESETS.map((p) => ({ value: p.id, label: `Preset: ${p.name}` }))}
+              options={[
+                ...PRESETS.map((p) => ({ value: p.id, label: `Preset: ${p.name}` })),
+                ...(presetId === 'custom' ? [{ value: 'custom', label: 'Preset: Custom' }] : []),
+              ]}
               onChange={(id) => {
                 const p = PRESETS.find((x) => x.id === id)
                 if (!p) return
@@ -249,9 +276,19 @@ export default function LayerBuilder() {
           </button>
         </div>
 
-        <div className="stats" style={{ minWidth: 320 }}>
+        <div className="stats" style={{ minWidth: 380 }}>
           <Stat label="Layers" value={layers.length} />
           <Stat label="Parameters" value={formatParams(report.totalParams)} />
+          <Stat
+            label="Act. mem (f32)"
+            value={(() => {
+              const elems = report.steps.reduce(
+                (s, st) => s + (st.outputShape ? st.outputShape.dims.slice(1).reduce((a, b) => a * b, 1) : 0),
+                0,
+              )
+              return `${((elems * 4) / 1024).toFixed(1)} KB`
+            })()}
+          />
           <Stat label="Output" value={formatShape(report.finalShape)} />
         </div>
       </div>
@@ -278,7 +315,7 @@ export default function LayerBuilder() {
                 title={`${l.kind}: ${inf?.error ?? formatShape(inf?.outputShape ?? null)}`}
               >
                 <div className="arch-rect" style={{ height: blockHeight(inf?.outputShape ?? null), background: TONE_COLOR[meta.tone] }} />
-                <span className="arch-label">{l.kind.slice(0, 6)}</span>
+                <span className="arch-label">{SHORT_LABEL[l.kind]}</span>
               </div>
             </div>
           )
@@ -567,7 +604,61 @@ export default function LayerBuilder() {
                 <p style={{ fontSize: '0.84rem', color: 'var(--ink-2)', margin: 0 }}>
                   {LAYER_META[selectedLayer.kind].summary}
                 </p>
-                {LAYER_META[selectedLayer.kind].formula && <Formula tex={LAYER_META[selectedLayer.kind].formula!} />}
+                {(() => {
+                  const k = selectedLayer.kind
+                  if ((k === 'Conv2d' || k === 'MaxPool2d' || k === 'AvgPool2d') && selectedInf?.inputShape?.dims.length === 4) {
+                    const hIn = selectedInf.inputShape.dims[2]
+                    const pad = selectedLayer.params.padding ?? 0
+                    const ker = selectedLayer.params.kernelSize ?? (k === 'Conv2d' ? 3 : 2)
+                    const str = selectedLayer.params.stride ?? (k === 'Conv2d' ? 1 : 2)
+                    const hOut = Math.floor((hIn + 2 * pad - ker) / str) + 1
+                    return (
+                      <InteractiveFormula
+                        title="Spatial size"
+                        tokens={[
+                          { id: 'ho', tex: 'H_{\\text{out}}', label: 'Output height', meaning: 'Spatial height leaving this layer.', value: String(hOut), tone: 'c' },
+                          { id: 'eq', tex: '=', interactive: false },
+                          { id: 'h', tex: 'H', label: 'Input height', meaning: 'Incoming feature-map height.', value: String(hIn), tone: 'b' },
+                          { id: 'p', tex: '+2p', label: 'Padding (p)', meaning: 'Zero-border added to each side.', value: String(pad), tone: 'a' },
+                          { id: 'kk', tex: '-k', label: 'Kernel (k)', meaning: 'Filter window size.', value: String(ker), tone: 'd' },
+                          { id: 'ss', tex: '\\div s + 1', label: 'Floor divide by stride (s)', meaning: 'Takes ⌊(H + 2p − k) / s⌋ + 1.', value: `s=${str}`, tone: 'ink' },
+                        ]}
+                        substitutedTex={`\\left\\lfloor \\frac{${hIn} + 2(${pad}) - ${ker}}{${str}} \\right\\rfloor + 1 = ${hOut}`}
+                        defaultShowLive
+                      />
+                    )
+                  }
+                  if (k === 'Linear' && selectedInf?.inputShape) {
+                    const dims = selectedInf.inputShape.dims
+                    const fIn = dims[dims.length - 1]
+                    const fOut = selectedLayer.params.outFeatures ?? 64
+                    const hasB = selectedLayer.params.bias !== false
+                    return (
+                      <InteractiveFormula
+                        title="Live parameter count"
+                        tokens={[
+                          { id: 'P', tex: 'P', label: 'Trainable params', meaning: 'Total scalars learned in this Linear layer.', value: String(selectedInf.params), tone: 'c' },
+                          { id: 'eq', tex: '=', interactive: false },
+                          { id: 'fin', tex: 'F_{\\text{in}}', label: 'in_features', meaning: 'Auto-inferred from previous layer.', value: String(fIn), tone: 'b' },
+                          { id: 'mul', tex: '\\times', interactive: false },
+                          { id: 'fout', tex: 'F_{\\text{out}}', label: 'out_features', meaning: 'Neurons in this layer.', value: String(fOut), tone: 'a' },
+                          ...(hasB ? [{ id: 'plus', tex: '+ F_{\\text{out}}', label: 'Bias vector', meaning: 'One learnable offset per output neuron.', value: String(fOut), tone: 'd' as const }] : []),
+                        ]}
+                        substitutedTex={`${fIn} \\times ${fOut}${hasB ? ` + ${fOut}` : ''} = ${selectedInf.params}`}
+                        defaultShowLive
+                      />
+                    )
+                  }
+                  if (LAYER_META[k].formula) {
+                    return (
+                      <InteractiveFormula
+                        title={`${k} formula`}
+                        tokens={[{ id: 'f', tex: LAYER_META[k].formula!, label: k, meaning: LAYER_META[k].summary, tone: 'b' }]}
+                      />
+                    )
+                  }
+                  return null
+                })()}
               </>
             )}
           </div>
@@ -610,6 +701,15 @@ export default function LayerBuilder() {
           <pre className="code-block"><code>{highlightPython(code)}</code></pre>
         </Panel>
       </div>
+
+      <MasteryCard
+        path="/playground/builder"
+        missionTitle="Design a valid architecture"
+        missionGoal="Assemble (or customize) a network with at least 4 layers and 0 shape errors."
+        missionDone={layers.length >= 4 && !report.hasErrors}
+        missionStatus={`${layers.length} layers · ${report.hasErrors ? 'Has shape errors' : 'All shapes valid ✓'}`}
+      />
+      <LessonNav currentPath="/playground/builder" />
     </article>
   )
 }

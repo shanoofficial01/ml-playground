@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Formula, M } from '../../components/Formula'
+import { Formula } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Panel, Select, Stat } from '../../components/ui'
 import { EraserIcon, PauseIcon, PlayIcon, ResetIcon, ShuffleIcon } from '../../components/icons'
@@ -56,6 +58,7 @@ export default function DigitsLab() {
   const [lossHist, setLossHist] = useState<number[]>([])
   const [probs, setProbs] = useState<number[]>(() => new Array(10).fill(0))
   const [hasInput, setHasInput] = useState(false)
+  const [hasDrawn, setHasDrawn] = useState(false)
   const [sampleIndices, setSampleIndices] = useState<number[]>(() => Array.from({ length: 16 }, (_, i) => i))
   const [weightTick, setWeightTick] = useState(0)
 
@@ -268,6 +271,7 @@ export default function DigitsLab() {
     ctx.moveTo(x1, y1)
     ctx.lineTo(x2, y2)
     ctx.stroke()
+    setHasDrawn(true)
     predictVector(preprocessDrawnCanvas(c))
   }
 
@@ -514,12 +518,29 @@ export default function DigitsLab() {
           </Callout>
         </Panel>
         <Panel title="The math">
-          <p>Softmax turns 10 raw output scores (logits) <M>{'z_k'}</M> into probabilities:</p>
-          <Formula tex={'\\hat{p}_k = \\frac{e^{z_k}}{\\sum_{j=0}^{9} e^{z_j}}'} />
-          <p>Cross-entropy loss penalizes low probability on the true digit <M>{'y'}</M>:</p>
-          <Formula tex={'L = -\\log \\hat{p}_y'} />
+          <InteractiveFormula
+            title="Live Softmax confidence"
+            tokens={[
+              { id: 'pk', tex: '\\hat{p}_k', label: `Top digit (${hasInput ? topDigit : '—'}) probability`, meaning: 'Confidence assigned to the winning digit class 0–9.', value: hasInput ? `${(probs[topDigit] * 100).toFixed(1)}%` : '—', tone: 'c' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'num', tex: 'e^{z_k}', label: 'Exponentiated score', meaning: 'Turns raw logit z_k strictly positive and amplifies the winner.', tone: 'b' },
+              { id: 'div', tex: '/', interactive: false },
+              { id: 'den', tex: '\\sum_{j=0}^{9} e^{z_j}', label: 'Sum across all 10 digits', meaning: 'Dividing guarantees all 10 output bars add up to exactly 100%.', value: 'sum = 1.00', tone: 'a' },
+            ]}
+            substitutedTex={hasInput ? `\\hat{p}_{${topDigit}} = ${(probs[topDigit] ?? 0).toFixed(3)}, \\qquad -\\log \\hat{p}_{${topDigit}} = ${(-Math.log(Math.max(1e-6, probs[topDigit] || 0))).toFixed(3)}` : undefined}
+          />
+          <Formula tex={'L = -\\log \\hat{p}_y'} caption="Cross-entropy loss rewards high probability on the true digit y." />
         </Panel>
       </div>
+
+      <MasteryCard
+        path="/playground/digits"
+        missionTitle="Draw or train your own recognizer"
+        missionGoal="Draw a digit on the black pad OR train at least 1 live epoch from Random init."
+        missionDone={hasDrawn || epoch >= 1}
+        missionStatus={`Drew digit: ${hasDrawn ? '✓' : 'no'} · Live epochs: ${epoch}`}
+      />
+      <LessonNav currentPath="/playground/digits" />
     </article>
   )
 }

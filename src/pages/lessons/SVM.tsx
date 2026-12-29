@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { Callout, Legend, Segmented, Select, Slider, Stat } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
 import { CLASS_HEX, INK, divergingColor, type RGB } from '../../lib/colors'
@@ -261,8 +263,30 @@ export default function SVM() {
         <>
           <p>Soft-margin SVM primal objective (hinge loss + max margin):</p>
           <Formula tex={'\\min_{\\mathbf{w},b}\\; \\tfrac{1}{2}\\|\\mathbf{w}\\|^2 + C \\sum_{i=1}^n \\max\\big(0,\\; 1 - y_i(\\mathbf{w}^\\top \\mathbf{x}_i + b)\\big)'} />
-          <p>Dual prediction via kernel function <M>{'K(\\mathbf{x}_i, \\mathbf{x})'}</M>:</p>
-          <Formula tex={'f(\\mathbf{x}) = \\sum_{i \\in SV} \\alpha_i y_i K(\\mathbf{x}_i, \\mathbf{x}) + b, \\qquad K_{\\text{RBF}}(\\mathbf{a},\\mathbf{b}) = e^{-\\gamma\\|\\mathbf{a}-\\mathbf{b}\\|^2}'} />
+          <InteractiveFormula
+            title="Dual kernel decision function"
+            tokens={[
+              { id: 'fx', tex: 'f(\\mathbf{x})', label: 'Signed margin score', meaning: 'Boundary sits at 0; dashed margins sit at ±1.', value: margin !== null ? `width ${margin.toFixed(2)}` : 'RBF curved', tone: 'c' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'sv', tex: '\\sum_{i \\in SV}', label: 'Support vectors only', meaning: 'Every other point has αᵢ = 0 and has zero effect on the boundary.', value: `${svSet.size} / ${trainAll.length} pts`, tone: 'a' },
+              { id: 'ay', tex: '\\alpha_i y_i', label: 'Dual weight × label', meaning: `Bounded by penalty C = ${C < 1 ? C.toFixed(2) : C.toFixed(1)}. Higher C permits less margin slack.`, value: `C=${C < 1 ? C.toFixed(2) : C.toFixed(1)}`, tone: 'd' },
+              { id: 'k', tex: kernel === 'rbf' ? 'K_{\\text{RBF}}(\\mathbf{x}_i,\\mathbf{x})' : '\\mathbf{x}_i^\\top \\mathbf{x}', label: kernel === 'rbf' ? 'RBF similarity kernel' : 'Linear dot product', meaning: kernel === 'rbf' ? `exp(−γ‖xᵢ − x‖²) with γ = ${gamma.toFixed(1)}. Higher γ = tighter islands.` : 'Measures projection onto the separating normal vector.', value: kernel === 'rbf' ? `γ=${gamma.toFixed(1)}` : 'linear', tone: 'b' },
+              { id: 'b', tex: '+ b', label: 'Bias offset', meaning: 'Shifts the separating street away from the origin.', value: `b=${model.b.toFixed(2)}`, tone: 'ink' },
+            ]}
+            substitutedTex={kernel === 'rbf' ? `|SV|=${svSet.size},\\quad C=${C.toFixed(2)},\\quad \\gamma=${gamma.toFixed(1)},\\quad b=${model.b.toFixed(2)}` : `|SV|=${svSet.size},\\quad \\text{margin}=${margin !== null ? margin.toFixed(2) : '—'},\\quad b=${model.b.toFixed(2)}`}
+          />
+        </>
+      }
+      footer={
+        <>
+          <MasteryCard
+            path="/learn/svm"
+            missionTitle="Unlock curved boundaries with RBF"
+            missionGoal="Switch to the RBF kernel on Circles or Moons and reach ≥ 92% test accuracy."
+            missionDone={kernel === 'rbf' && (dataset === 'circles' || dataset === 'moons') && testAcc >= 0.92}
+            missionStatus={`Kernel: ${kernel} · Dataset: ${dataset} · Test acc: ${(testAcc * 100).toFixed(1)}%`}
+          />
+          <LessonNav currentPath="/learn/svm" />
         </>
       }
     />

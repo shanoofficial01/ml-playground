@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D, strokePath } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Segmented, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
@@ -419,12 +421,35 @@ export default function LinearRegression() {
       }
       math={
         <>
-          <p>Model prediction with normalized input <M>{'u = x/5'}</M>:</p>
-          <Formula tex={'\\hat{y}(x) = w_0 + w_1 u + w_2 u^2 + \\dots + w_d u^d = \\mathbf{x}^\\top \\mathbf{w}'} />
-          <p>Ridge objective (mean squared error + L2 penalty):</p>
-          <Formula tex={'J(\\mathbf{w}) = \\frac{1}{n} \\sum_{i=1}^n (\\hat{y}_i - y_i)^2 + \\frac{\\lambda}{n}\\sum_{j=1}^d w_j^2'} />
+          <InteractiveFormula
+            title="Ridge objective (MSE + L2 penalty)"
+            tokens={[
+              { id: 'j', tex: 'J(\\mathbf{w})', label: 'Total objective', meaning: 'Combined data error plus complexity penalty minimized by the solver.', value: (stats.mse + (lambda / Math.max(1, points.length)) * activeWeights.slice(1).reduce((s, w) => s + w * w, 0)).toFixed(3), tone: 'a' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'mse', tex: '\\text{MSE}', label: 'Mean squared error', meaning: 'Average squared vertical residual across all points.', value: stats.mse.toFixed(3), tone: 'b' },
+              { id: 'plus', tex: '+', interactive: false },
+              { id: 'lam', tex: '\\frac{\\lambda}{n}', label: 'Regularization strength', meaning: `Higher λ = ${lambda.toFixed(2)} shrinks polynomial weights harder to prevent wiggles.`, value: (lambda / Math.max(1, points.length)).toFixed(3), tone: 'c' },
+              { id: 'w2', tex: '\\sum_{j=1}^{d} w_j^2', label: 'Squared weights (no w₀)', meaning: `Current degree d = ${degree}. Intercept w₀ = ${activeWeights[0]?.toFixed(2) ?? '0'} is never penalized.`, value: activeWeights.slice(1).reduce((s, w) => s + w * w, 0).toFixed(2), tone: 'd' },
+            ]}
+            substitutedTex={`J = ${stats.mse.toFixed(3)} + \\frac{${lambda.toFixed(2)}}{${points.length}} \\cdot ${activeWeights.slice(1).reduce((s, w) => s + w * w, 0).toFixed(2)}`}
+          />
           <p>Closed-form normal equation (exact solution in one shot):</p>
           <Formula tex={'\\mathbf{w}^* = (X^\\top X + \\lambda I\')^{-1} X^\\top \\mathbf{y}'} />
+          <p className="muted">
+            Current fit: <M>{`\\hat{y}(0) = ${activeWeights[0]?.toFixed(2) ?? '0'},\\; R^2 = ${stats.r2.toFixed(3)}`}</M>
+          </p>
+        </>
+      }
+      footer={
+        <>
+          <MasteryCard
+            path="/learn/linear-regression"
+            missionTitle="Fit a curved trend"
+            missionGoal="Raise polynomial degree ≥ 2 and tune your curve until R² reaches at least 0.75."
+            missionDone={degree >= 2 && stats.r2 >= 0.75}
+            missionStatus={`Degree ${degree} · R² = ${stats.r2.toFixed(3)} (goal ≥ 0.75)`}
+          />
+          <LessonNav currentPath="/learn/linear-regression" />
         </>
       }
     />

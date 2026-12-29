@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Panel, Select, Slider, Stat } from '../../components/ui'
 import { MinusIcon, PauseIcon, PlayIcon, PlusIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
@@ -140,6 +142,7 @@ export default function NeuralPlayground() {
   const [batchSize, setBatchSize] = useState(20)
   const [playing, setPlaying] = useState(false)
   const [hoveredNode, setHoveredNode] = useState<{ l: number; i: number } | null>(null)
+  const [probePt, setProbePt] = useState<{ x: number; y: number } | null>(null)
   const [epoch, setEpoch] = useState(0)
   const [trainLoss, setTrainLoss] = useState(0)
   const [testLoss, setTestLoss] = useState(0)
@@ -449,6 +452,21 @@ export default function NeuralPlayground() {
         </div>
       </div>
 
+      <div className="nn-presets">
+        <span className="muted" style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginRight: 4 }}>Presets:</span>
+        {[
+          { id: 'spiral', label: 'Spiral [6,4] tanh', run: () => { setDataset('spiral'); setActiveFeatIds(['x1', 'x2']); setHidden([6, 4]); setActivation('tanh'); setLr(0.03); setOptimizer('adam') } },
+          { id: 'xor', label: 'XOR minimal [3]', run: () => { setDataset('xor'); setActiveFeatIds(['x1', 'x2']); setHidden([3]); setActivation('tanh'); setLr(0.03); setOptimizer('adam') } },
+          { id: 'circles', label: 'Circles + x², y²', run: () => { setDataset('circles'); setActiveFeatIds(['x1', 'x2', 'x1sq', 'x2sq']); setHidden([2]); setActivation('tanh'); setLr(0.1); setOptimizer('adam') } },
+          { id: 'linear-fail', label: 'Linear failure', run: () => { setDataset('spiral'); setActiveFeatIds(['x1', 'x2']); setHidden([4, 4]); setActivation('linear'); setLr(0.03); setOptimizer('adam') } },
+          { id: 'multi', label: '3-class blobs', run: () => { setDataset('gaussian3'); setActiveFeatIds(['x1', 'x2']); setHidden([6]); setActivation('relu'); setLr(0.03); setOptimizer('adam') } },
+        ].map((pr) => (
+          <button key={pr.id} type="button" id={`nn-preset-${pr.id}`} className="nn-preset-btn" onClick={pr.run}>
+            {pr.label}
+          </button>
+        ))}
+      </div>
+
       <div className="nn-workbench">
         {/* Left: Data & Features */}
         <Panel title="Data & Features">
@@ -507,7 +525,7 @@ export default function NeuralPlayground() {
               </button>
               <button
                 type="button"
-                className="btn btn-sm btn-ghost"
+                className="btn btn-sm"
                 id="nn-rem-layer"
                 disabled={hidden.length === 0}
                 onClick={() => setHidden((h) => h.slice(0, -1))}
@@ -607,7 +625,34 @@ export default function NeuralPlayground() {
               background={background}
               backgroundResolution={GRID_OUT}
               pointStyle={(_p, i) => (i >= train.length ? { hollow: true, radius: 4 } : { radius: 4 })}
+              onPointerMove={(w) => setProbePt(w)}
+              drawOver={(ctx, v) => {
+                if (!probePt) return
+                const px = v.px(probePt.x)
+                const py = v.py(probePt.y)
+                ctx.save()
+                ctx.strokeStyle = 'rgba(29,40,54,0.4)'
+                ctx.setLineDash([3, 3])
+                ctx.beginPath()
+                ctx.moveTo(px, 0); ctx.lineTo(px, v.size)
+                ctx.moveTo(0, py); ctx.lineTo(v.size, py)
+                ctx.stroke()
+                ctx.restore()
+              }}
+              hint="Hover to trace a point live"
             />
+            {probePt && (() => {
+              const featVec = activeFeats.map((f) => f.fn(probePt.x, probePt.y))
+              const out = mlpRef.current.predict(featVec)
+              const predTxt = isMulti
+                ? `A ${(out[0] * 100).toFixed(0)}% · B ${(out[1] * 100).toFixed(0)}% · C ${(out[2] * 100).toFixed(0)}%`
+                : `P(blue) = ${(out[0] * 100).toFixed(1)}%`
+              return (
+                <div className="muted mono" style={{ fontSize: '0.74rem', padding: '5px 8px', background: 'var(--paper)', border: '1px solid var(--line)', borderRadius: 'var(--r-sm)' }}>
+                  ({probePt.x.toFixed(1)}, {probePt.y.toFixed(1)}) → {predTxt}
+                </div>
+              )
+            })()}
             <Legend
               items={[
                 { color: CLASS_HEX[0], label: 'Class A' },
@@ -653,22 +698,41 @@ export default function NeuralPlayground() {
           <Callout>
             <span>
               <strong>Try it:</strong> press <code>Train</code> on the default <em>Spiral</em> with <code>[6, 4]</code> and{' '}
-              <code>tanh</code>. Then try switching Activation to <code>Linear</code> — without non-linearity, even 5 layers
+              <code>tanh</code>. Then click the <em>Linear failure</em> preset — without non-linearity, even deep layers
               collapse to a single straight line!
             </span>
           </Callout>
         </Panel>
         <Panel title="The math">
-          <p>Layer forward step:</p>
-          <Formula tex={'\\mathbf{z}^{(l)} = W^{(l)}\\mathbf{a}^{(l-1)} + \\mathbf{b}^{(l)}, \\qquad \\mathbf{a}^{(l)} = \\sigma(\\mathbf{z}^{(l)})'} />
-          <p>Chain-rule error signal propagating backward:</p>
+          <InteractiveFormula
+            title="Live layer forward equation"
+            tokens={[
+              { id: 'a', tex: '\\mathbf{a}^{(l)}', label: 'Layer activations', meaning: `Activated outputs sent into the next layer (${sizes.join(' → ')}).`, value: `${activation}`, tone: 'c' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'sig', tex: '\\sigma', label: 'Non-linear activation', meaning: 'Bends the decision boundary. Linear activation collapses deep nets into one line!', value: activation, tone: 'a' },
+              { id: 'par', tex: '(', interactive: false },
+              { id: 'w', tex: 'W^{(l)}', label: 'Weight matrices', meaning: `Adjusted every mini-batch (${batchSize} pts) by ${optimizer} at lr=${lr}.`, value: `${mlpRef.current.numParams} params`, tone: 'b' },
+              { id: 'prev', tex: '\\mathbf{a}^{(l-1)}', label: 'Previous layer', meaning: `${activeFeats.length} active input features enter layer 1.`, tone: 'ink' },
+              { id: 'b', tex: '+ \\mathbf{b}^{(l)}', label: 'Bias vector', meaning: 'Shifts each neuron’s threshold away from zero.', tone: 'd' },
+              { id: 'par2', tex: ')', interactive: false },
+            ]}
+            substitutedTex={`\\text{Arch: } [${sizes.join(',\\,')}] \\quad \\text{Loss: } ${trainLoss.toFixed(3)} \\quad \\text{Test acc: } ${(testAcc * 100).toFixed(1)}\\%`}
+          />
           <Formula tex={'\\delta^{(l)} = \\big((W^{(l+1)})^\\top \\delta^{(l+1)}\\big) \\odot \\sigma\'(\\mathbf{z}^{(l)})'} />
           <p className="muted">
-            Weight gradient: <M>{'\\nabla_{W^{(l)}} L = \\delta^{(l)} (\\mathbf{a}^{(l-1)})^\\top'}</M>. Everything here runs
-            live in pure TypeScript using <code>Float32Array</code> buffers.
+            Weight gradient: <M>{'\\nabla_{W^{(l)}} L = \\delta^{(l)} (\\mathbf{a}^{(l-1)})^\\top'}</M>.
           </p>
         </Panel>
       </div>
+
+      <MasteryCard
+        path="/playground/neural-network"
+        missionTitle="Crack a non-linear dataset"
+        missionGoal="Train a network to ≥ 90% test accuracy on Spiral, XOR, or Circles."
+        missionDone={(dataset === 'spiral' || dataset === 'xor' || dataset === 'circles') && testAcc >= 0.9}
+        missionStatus={`Dataset: ${dataset} · Test acc: ${(testAcc * 100).toFixed(1)}% (goal ≥ 90%)`}
+      />
+      <LessonNav currentPath="/playground/neural-network" />
     </article>
   )
 }

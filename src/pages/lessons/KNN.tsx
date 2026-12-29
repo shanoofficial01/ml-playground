@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { Callout, Legend, Segmented, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { ResetIcon, ShuffleIcon } from '../../components/icons'
 import { CLASS_HEX, INK, classTint, mix, type RGB } from '../../lib/colors'
@@ -204,15 +206,30 @@ export default function KNN() {
       math={
         <>
           <p>Distance between points <M>{'\\mathbf{a}'}</M> and <M>{'\\mathbf{b}'}</M>:</p>
-          <Formula tex={'d_2(\\mathbf{a},\\mathbf{b}) = \\sqrt{\\textstyle\\sum_j (a_j-b_j)^2} \\qquad d_1(\\mathbf{a},\\mathbf{b}) = \\textstyle\\sum_j |a_j-b_j|'} />
-          <p>Prediction is a (optionally weighted) majority vote over the neighbourhood <M>{'N_k(\\mathbf{x})'}</M>:</p>
-          <Formula
-            tex={'\\hat{y}(\\mathbf{x}) = \\arg\\max_{c} \\sum_{i \\in N_k(\\mathbf{x})} w_i \\, \\mathbb{1}[y_i = c], \\quad w_i = 1 \\text{ or } \\tfrac{1}{d(\\mathbf{x},\\mathbf{x}_i)}'}
+          <Formula tex={metric === 'euclidean' ? 'd_2(\\mathbf{a},\\mathbf{b}) = \\sqrt{\\textstyle\\sum_j (a_j-b_j)^2}' : 'd_1(\\mathbf{a},\\mathbf{b}) = \\textstyle\\sum_j |a_j-b_j|'} />
+          <InteractiveFormula
+            title="Live weighted majority vote"
+            tokens={[
+              { id: 'yhat', tex: '\\hat{y}(\\mathbf{x})', label: 'Predicted label', meaning: 'Winning class around the black-ringed probe point.', value: probeVote ? `Class ${'ABC'[probeVote.label]}` : '—', tone: 'c' },
+              { id: 'eq', tex: '= \\arg\\max_c', interactive: false },
+              { id: 'sum', tex: '\\sum_{i \\in N_k(\\mathbf{x})}', label: `Neighborhood (k=${k})`, meaning: 'Loops over the k closest training points connected by dashed lines.', value: probeNeighbors.length && probe ? `max d=${dist(probe.x, probe.y, trainAll[probeNeighbors[probeNeighbors.length - 1]].x, trainAll[probeNeighbors[probeNeighbors.length - 1]].y, metric).toFixed(2)}` : '—', tone: 'b' },
+              { id: 'w', tex: 'w_i', label: 'Vote weight', meaning: weighted ? 'Inverse distance 1/d so closer neighbors shout louder.' : 'Uniform weight 1 so every neighbor has an equal vote.', value: weighted ? '1 / d' : '1', tone: 'a' },
+              { id: 'ind', tex: '\\mathbb{1}[y_i = c]', label: 'Class indicator', meaning: 'Adds weight only to class c when neighbor i belongs to class c.', value: probeVote ? `${(probeVote.confidence * 100).toFixed(0)}% share` : '—', tone: 'd' },
+            ]}
+            substitutedTex={probeVote ? `\\text{Vote winner: Class ${'ABC'[probeVote.label]}} \\;(${(probeVote.confidence * 100).toFixed(1)}\\% \\text{ of } k=${k} \\text{ neighbors})` : undefined}
           />
-          <p className="muted">
-            Cost: predicting takes <code>O(n·d)</code> time per query because every point is checked. That's why real systems use
-            KD-trees or approximate nearest-neighbour indexes.
-          </p>
+        </>
+      }
+      footer={
+        <>
+          <MasteryCard
+            path="/learn/knn"
+            missionTitle="Balance k for clean generalization"
+            missionGoal="Tune k (and distance weighting if you like) to reach ≥ 88% test accuracy on any dataset."
+            missionDone={testAcc >= 0.88}
+            missionStatus={`k = ${k} · Test acc: ${(testAcc * 100).toFixed(1)}% (goal ≥ 88%)`}
+          />
+          <LessonNav currentPath="/learn/knn" />
         </>
       }
     />

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, StepIcon } from '../../components/icons'
@@ -422,10 +424,39 @@ export default function GradientDescent() {
         <>
           <p>Active surface:</p>
           <Formula tex={surf.formula} />
-          <p>Update rules at step <M>{'t'}</M> with gradient <M>{'g_t = \\nabla f(\\theta_t)'}</M> and learning rate <M>{'\\eta'}</M>:</p>
-          <Formula tex={'\\theta_{t+1} = \\theta_t - \\eta\\, g_t \\qquad\\text{(SGD)}'} />
-          <Formula tex={'m_t = \\beta_1 m_{t-1} + (1-\\beta_1) g_t, \\quad v_t = \\beta_2 v_{t-1} + (1-\\beta_2) g_t^2'} />
-          <Formula tex={'\\theta_{t+1} = \\theta_t - \\eta\\, \\frac{\\hat{m}_t}{\\sqrt{\\hat{v}_t} + \\varepsilon} \\qquad\\text{(Adam)}'} />
+          <InteractiveFormula
+            title="Live SGD update rule"
+            tokens={[
+              { id: 't1', tex: '\\theta_{t+1}', label: 'Next position', meaning: 'Parameter coordinates after taking one step downhill.', value: `(${focusState.x.toFixed(2)}, ${focusState.y.toFixed(2)})`, tone: 'c' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 't0', tex: '\\theta_t', label: 'Current position', meaning: 'Where the optimizer stands right now.', value: `(${focusState.x.toFixed(2)}, ${focusState.y.toFixed(2)})`, tone: 'b' },
+              { id: 'minus', tex: '-', interactive: false },
+              { id: 'eta', tex: '\\eta', label: 'Learning rate (η)', meaning: 'Step-size multiplier. Too small = slow; too large = bounces.', value: lr.toFixed(3), tone: 'a' },
+              { id: 'dot', tex: '\\cdot', interactive: false },
+              { id: 'g', tex: '\\nabla f(\\theta_t)', label: 'Gradient', meaning: 'Slope pointing uphill; subtracting it moves downhill.', value: `(${surf.grad(focusState.x, focusState.y)[0].toFixed(2)}, ${surf.grad(focusState.x, focusState.y)[1].toFixed(2)})`, tone: 'd' },
+            ]}
+            substitutedTex={(() => {
+              const [gx, gy] = surf.grad(focusState.x, focusState.y)
+              const nx = focusState.x - lr * gx
+              const ny = focusState.y - lr * gy
+              return `(${nx.toFixed(2)},\\, ${ny.toFixed(2)}) = (${focusState.x.toFixed(2)},\\, ${focusState.y.toFixed(2)}) - ${lr.toFixed(3)}\\,(${gx.toFixed(2)},\\, ${gy.toFixed(2)})`
+            })()}
+          />
+          <p className="muted">
+            Adam smooths both first moment <M>{'m_t'}</M> and squared gradient <M>{'v_t'}</M> using <M>{'\\beta_1=' + beta.toFixed(2)}</M>.
+          </p>
+        </>
+      }
+      footer={
+        <>
+          <MasteryCard
+            path="/learn/gradient-descent"
+            missionTitle="Reach the bottom of a valley"
+            missionGoal="Press Play (or Step) on any loss surface and guide your selected optimizer to loss < 0.05."
+            missionDone={focusState.t > 0 && focusState.losses[focusState.losses.length - 1] < 0.05}
+            missionStatus={`Step ${focusState.t} · Loss ${focusState.losses[focusState.losses.length - 1].toFixed(4)} (goal < 0.05)`}
+          />
+          <LessonNav currentPath="/learn/gradient-descent" />
         </>
       }
     />

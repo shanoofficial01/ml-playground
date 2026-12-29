@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { Callout, Legend, Panel, Segmented, Select, Slider, Stat } from '../../components/ui'
 import { PlayIcon, ShuffleIcon } from '../../components/icons'
 import { CLASS_HEX, INK, INK_2, INK_3, LINE, classTint, mix, type RGB } from '../../lib/colors'
@@ -103,6 +105,7 @@ export default function DecisionTree() {
   const [minLeaf, setMinLeaf] = useState(4)
   const [criterion, setCriterion] = useState<SplitCriterion>('gini')
   const [hoveredId, setHoveredId] = useState<number | null>(null)
+  const [hasHovered, setHasHovered] = useState(false)
   const [growing, setGrowing] = useState(false)
 
   useEffect(() => {
@@ -204,6 +207,29 @@ export default function DecisionTree() {
               { color: '#7f8993', label: 'Test points (hollow)', hollow: true },
             ]}
           />
+          {(() => {
+            const focus = hoveredNode ?? tree
+            const gain = focus.left && focus.right
+              ? focus.impurity - (focus.left.total / focus.total) * focus.left.impurity - (focus.right.total / focus.total) * focus.right.impurity
+              : null
+            return (
+              <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 'var(--r-md)', background: 'var(--paper)', border: '1px solid var(--line)', fontSize: '0.8rem' }}>
+                <div className="field-label" style={{ marginBottom: 4 }}>
+                  <span>{hoveredNode ? `Inspecting node #${focus.id}` : 'Root split summary'}</span>
+                  <span className="mono">{criterion === 'gini' ? 'Gini' : 'Entropy'} = {focus.impurity.toFixed(3)}</span>
+                </div>
+                {focus.left && focus.right && focus.feature ? (
+                  <div className="muted mono" style={{ fontSize: '0.75rem' }}>
+                    {focus.feature} ≤ {focus.threshold?.toFixed(2)} → Left (n={focus.left.total}, I={focus.left.impurity.toFixed(2)}) · Right (n={focus.right.total}, I={focus.right.impurity.toFixed(2)}) · ΔGain = {(gain ?? 0).toFixed(3)}
+                  </div>
+                ) : (
+                  <div className="muted mono" style={{ fontSize: '0.75rem' }}>
+                    Leaf node · Class {'ABC'[focus.prediction]} · n = {focus.total} ({(focus.confidence * 100).toFixed(0)}% pure)
+                  </div>
+                )}
+              </div>
+            )
+          })()}
         </>
       }
       controls={
@@ -291,10 +317,28 @@ export default function DecisionTree() {
       math={
         <>
           <p>Impurity measures for class proportions <M>{'p_c'}</M> inside a node:</p>
-          <Formula tex={'G = 1 - \\sum_c p_c^2 \\qquad\\text{(Gini)}'} />
-          <Formula tex={'H = -\\sum_c p_c \\log_2 p_c \\qquad\\text{(Entropy)}'} />
-          <p>Information gain of splitting parent <M>{'S'}</M> into <M>{'S_L, S_R'}</M>:</p>
-          <Formula tex={'\\Delta I = I(S) - \\frac{|S_L|}{|S|}I(S_L) - \\frac{|S_R|}{|S|}I(S_R)'} />
+          <Formula tex={criterion === 'gini' ? 'G = 1 - \\sum_c p_c^2 \\qquad\\text{(Gini)}' : 'H = -\\sum_c p_c \\log_2 p_c \\qquad\\text{(Entropy)}'} />
+          {(() => {
+            const f = hoveredNode ?? tree
+            const gain = f.left && f.right
+              ? f.impurity - (f.left.total / f.total) * f.left.impurity - (f.right.total / f.total) * f.right.impurity
+              : 0
+            return (
+              <InteractiveFormula
+                title={`Information gain (${hoveredNode ? 'hovered node' : 'root node'})`}
+                tokens={[
+                  { id: 'di', tex: '\\Delta I', label: 'Impurity reduction (gain)', meaning: 'The tree picks whichever split maximizes this drop.', value: gain.toFixed(3), tone: 'c' },
+                  { id: 'eq', tex: '=', interactive: false },
+                  { id: 'is', tex: 'I(S)', label: 'Parent impurity', meaning: `Mixedness before splitting (${f.total} samples).`, value: f.impurity.toFixed(3), tone: 'a' },
+                  { id: 'ml', tex: '-', interactive: false },
+                  { id: 'l', tex: '\\frac{|S_L|}{|S|}I(S_L)', label: 'Weighted left impurity', meaning: f.left ? `${f.left.total} samples go left (impurity ${f.left.impurity.toFixed(2)}).` : 'Leaf node — no split.', value: f.left ? `${((f.left.total / f.total) * f.left.impurity).toFixed(3)}` : '0', tone: 'b' },
+                  { id: 'mr', tex: '-', interactive: false },
+                  { id: 'r', tex: '\\frac{|S_R|}{|S|}I(S_R)', label: 'Weighted right impurity', meaning: f.right ? `${f.right.total} samples go right (impurity ${f.right.impurity.toFixed(2)}).` : 'Leaf node — no split.', value: f.right ? `${((f.right.total / f.total) * f.right.impurity).toFixed(3)}` : '0', tone: 'd' },
+                ]}
+                substitutedTex={f.left && f.right ? `${gain.toFixed(3)} = ${f.impurity.toFixed(3)} - \\frac{${f.left.total}}{${f.total}}(${f.left.impurity.toFixed(2)}) - \\frac{${f.right.total}}{${f.total}}(${f.right.impurity.toFixed(2)})` : undefined}
+              />
+            )
+          })()}
         </>
       }
       footer={
@@ -328,7 +372,7 @@ export default function DecisionTree() {
                       key={n.id}
                       className={`tree-node ${isActive ? 'active' : ''}`}
                       transform={`translate(${pn.x}, ${pn.y})`}
-                      onMouseEnter={() => setHoveredId(n.id)}
+                      onMouseEnter={() => { setHoveredId(n.id); setHasHovered(true) }}
                       onMouseLeave={() => setHoveredId(null)}
                     >
                       <rect className="node-box" x={-48} y={-24} width={96} height={48} rx={8} />
@@ -356,6 +400,14 @@ export default function DecisionTree() {
               </svg>
             </div>
           </Panel>
+          <MasteryCard
+            path="/learn/decision-tree"
+            missionTitle="Inspect splits & generalize"
+            missionGoal="Hover any node in the tree diagram to highlight its box AND reach ≥ 85% test accuracy."
+            missionDone={hasHovered && testAcc >= 0.85}
+            missionStatus={`Node inspected: ${hasHovered ? '✓' : 'pending'} · Test acc: ${(testAcc * 100).toFixed(1)}%`}
+          />
+          <LessonNav currentPath="/learn/decision-tree" />
         </div>
       }
     />

@@ -1,0 +1,93 @@
+.bp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1120px) {
+  .bp-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bp-phase-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.bp-graph-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 6px;
+}
+
+.bp-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bp-node {
+  cursor: pointer;
+}
+
+.bp-node rect.bp-box {
+  fill: var(--card);
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  transition: stroke 140ms var(--ease), fill 140ms var(--ease);
+}
+
+.bp-node:hover rect.bp-box,
+.bp-node.selected rect.bp-box {
+  stroke: var(--ink);
+  stroke-width: 2.3;
+}
+
+.bp-node.dead rect.bp-box {
+  fill: hsl(4 70% 96%);
+  stroke: var(--danger);
+}
+
+.bp-edge-hit {
+  cursor: pointer;
+}
+
+.bp-formulas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.bp-weight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bp-w-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--ink-2);
+}
+
+.bp-w-cell input {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  padding: 4px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--ink);
+}

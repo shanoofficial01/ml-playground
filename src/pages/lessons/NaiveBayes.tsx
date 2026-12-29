@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
-import { Formula, M } from '../../components/Formula'
+import { Formula } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { Callout, Legend, Panel, Segmented, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { ShuffleIcon } from '../../components/icons'
 import { CLASS_HEX, INK, classTint, mix, type RGB } from '../../lib/colors'
@@ -21,6 +23,7 @@ export default function NaiveBayes() {
   const [noise, setNoise] = useState(0.28)
   const [seed, setSeed] = useState(14)
   const [mode, setMode] = useState<'nb' | 'qda'>('nb')
+  const [comparedQda, setComparedQda] = useState(false)
   const [showEllipses, setShowEllipses] = useState(true)
   const [probe, setProbe] = useState<{ x: number; y: number }>({ x: 0.4, y: 0.3 })
 
@@ -142,7 +145,7 @@ export default function NaiveBayes() {
               { value: 'nb', label: 'Naive Bayes' },
               { value: 'qda', label: 'Full Cov (QDA)' },
             ]}
-            onChange={setMode}
+            onChange={(m) => { setMode(m); if (m === 'qda') setComparedQda(true) }}
           />
           <Toggle id="nb-ellipses" label="Show 1σ & 2σ ellipses" checked={showEllipses} onChange={setShowEllipses} />
           <div className="control-row">
@@ -179,13 +182,18 @@ export default function NaiveBayes() {
       }
       math={
         <>
-          <p>Bayes’ rule computes the posterior probability of class <M>{'c'}</M>:</p>
-          <Formula tex={'P(c \\mid \\mathbf{x}) = \\frac{P(c)\\, P(\\mathbf{x} \\mid c)}{\\sum_j P(j)\\, P(\\mathbf{x} \\mid j)}'} />
-          <p>The "naive" conditional independence assumption factors the likelihood:</p>
-          <Formula tex={'P(x_1, x_2 \\mid c) = P(x_1 \\mid c)\\cdot P(x_2 \\mid c)'} />
-          <p className="muted">
-            Each 1-D likelihood is a Gaussian <M>{'\\mathcal{N}(x_j \\mid \\mu_{cj}, \\sigma_{cj}^2)'}</M>.
-          </p>
+          <InteractiveFormula
+            title={`Bayes’ rule for winning Class ${'ABC'[winner.classLabel]} at probe`}
+            tokens={[
+              { id: 'post', tex: 'P(c \\mid \\mathbf{x})', label: 'Posterior probability', meaning: 'Normalized probability that the probe belongs to this class.', value: `${(winner.posterior * 100).toFixed(1)}%`, tone: 'c' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'prior', tex: 'P(c)', label: 'Prior probability', meaning: 'Share of training examples belonging to class c before seeing x.', value: winner.prior.toFixed(3), tone: 'a' },
+              { id: 'lik', tex: mode === 'nb' ? 'P(x_1\\mid c)P(x_2\\mid c)' : 'P(\\mathbf{x}\\mid c)', label: mode === 'nb' ? 'Factored likelihood (naive)' : 'Joint 2-D Gaussian likelihood', meaning: mode === 'nb' ? 'Multiplies two independent 1-D bell curves.' : 'Uses full 2×2 covariance so diagonal correlation tilts the ellipse.', value: winner.jointLik.toExponential(2), tone: 'b' },
+              { id: 'ev', tex: '/\\, P(\\mathbf{x})', label: 'Evidence (normalizer)', meaning: 'Sum of prior × likelihood over all classes so posteriors sum to 1.', value: details.reduce((s, d) => s + d.unnorm, 0).toExponential(2), tone: 'ink' },
+            ]}
+            substitutedTex={`P(${'ABC'[winner.classLabel]} \\mid \\mathbf{x}) = \\frac{${winner.prior.toFixed(2)} \\times ${winner.jointLik.toExponential(1)}}{${details.reduce((s, d) => s + d.unnorm, 0).toExponential(1)}} = ${(winner.posterior * 100).toFixed(1)}\\%`}
+          />
+          <Formula tex={'\\mathcal{N}(x_j \\mid \\mu_{cj}, \\sigma_{cj}^2)'} caption="Each 1-D Naive Bayes feature likelihood is a Gaussian bell curve." />
         </>
       }
       footer={
@@ -250,6 +258,14 @@ export default function NaiveBayes() {
               </table>
             </div>
           </Panel>
+          <MasteryCard
+            path="/learn/naive-bayes"
+            missionTitle="Test the independence assumption"
+            missionGoal="Toggle from Naive Bayes to Full Cov (QDA) to see the ellipses rotate and compare accuracy."
+            missionDone={comparedQda}
+            missionStatus={comparedQda ? 'Compared Naive Bayes & QDA ✓' : 'Click “Full Cov (QDA)” to compare'}
+          />
+          <LessonNav currentPath="/learn/naive-bayes" />
         </div>
       }
     />

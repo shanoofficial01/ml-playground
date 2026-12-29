@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { MiniBarChart, MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Segmented, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
@@ -428,11 +430,31 @@ export default function KMeans() {
       }
       math={
         <>
-          <p>Objective — minimize within-cluster sum of squared distances (inertia):</p>
-          <Formula tex={'J = \\sum_{c=1}^{k} \\sum_{\\mathbf{x}_i \\in S_c} \\|\\mathbf{x}_i - \\boldsymbol{\\mu}_c\\|^2'} />
-          <p>Two alternating updates:</p>
-          <Formula tex={'S_c = \\{\\mathbf{x}_i : c = \\arg\\min_j \\|\\mathbf{x}_i - \\boldsymbol{\\mu}_j\\|^2\\}'} />
+          <InteractiveFormula
+            title="Within-cluster inertia (WCSS)"
+            tokens={[
+              { id: 'j', tex: 'J', label: 'Inertia (WCSS)', meaning: 'Total squared distance from every point to its assigned centroid.', value: currentInertia !== null ? currentInertia.toFixed(1) : 'step to compute', tone: 'a' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'sumk', tex: '\\sum_{c=1}^{k}', label: `Clusters (k=${k})`, meaning: 'Sums across all k clusters.', value: `k = ${k}`, tone: 'c' },
+              { id: 'sump', tex: '\\sum_{\\mathbf{x}_i \\in S_c}', label: `Points in cluster (${points.length} total)`, meaning: 'Each point belongs strictly to its nearest centroid.', value: `iter ${iter}`, tone: 'b' },
+              { id: 'd2', tex: '\\|\\mathbf{x}_i - \\boldsymbol{\\mu}_c\\|^2', label: 'Squared distance to centroid μc', meaning: 'Updating μc to the cluster mean minimizes this sum exactly.', value: phase, tone: 'd' },
+            ]}
+            substitutedTex={currentInertia !== null ? `J(k=${k},\\, \\text{iter}=${iter}) = ${currentInertia.toFixed(1)}` : undefined}
+          />
+          <p>Centroid update step:</p>
           <Formula tex={'\\boldsymbol{\\mu}_c \\leftarrow \\frac{1}{|S_c|} \\sum_{\\mathbf{x}_i \\in S_c} \\mathbf{x}_i'} />
+        </>
+      }
+      footer={
+        <>
+          <MasteryCard
+            path="/learn/kmeans"
+            missionTitle="Run K-Means to convergence"
+            missionGoal="Step through Assign → Update (or hit Play) until centroids stop moving and phase reads Done."
+            missionDone={phase === 'converged'}
+            missionStatus={`Iteration ${iter} · Phase: ${phase}`}
+          />
+          <LessonNav currentPath="/learn/kmeans" />
         </>
       }
     />

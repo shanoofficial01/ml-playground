@@ -100,6 +100,22 @@ export const ROUTES: RouteDef[] = [
   },
   // ----------------------------------------------------------- Playground
   {
+    path: '/playground/backprop',
+    title: 'Backprop Microscope',
+    group: 'playground',
+    blurb: 'Step through forward values and exact chain-rule gradients inside a tiny 2→2→1 computation graph.',
+    tags: ['Chain rule', 'Gradients'],
+    component: lazy(() => import('./pages/playground/BackpropLab')),
+  },
+  {
+    path: '/playground/activations-conv',
+    title: 'Activations & Conv',
+    group: 'playground',
+    blurb: 'Probe activation slopes, loss tangents, and an editable 3×3 CNN kernel sliding over pixels.',
+    tags: ['Activations', 'CNN filters'],
+    component: lazy(() => import('./pages/playground/ActivationsConvLab')),
+  },
+  {
     path: '/playground/neural-network',
     title: 'Neural Network Playground',
     group: 'playground',

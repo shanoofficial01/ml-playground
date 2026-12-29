@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Segmented, Select, Slider, Stat } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
@@ -335,13 +337,34 @@ export default function LogisticRegression() {
       }
       math={
         <>
-          <p>Probability model via the sigmoid function:</p>
-          <Formula tex={'\\hat{p}(\\mathbf{x}) = \\sigma(z) = \\frac{1}{1 + e^{-z}}, \\qquad z = \\mathbf{w}^\\top \\phi(\\mathbf{x})'} />
+          <InteractiveFormula
+            title="Sigmoid probability model"
+            tokens={[
+              { id: 'p', tex: '\\hat{p}(\\mathbf{x})', label: 'Predicted probability', meaning: 'Probability that point x belongs to Class 1 (blue).', value: `${(sigmoid(dot(weights, mapFeatures(0, 0, featureMode))) * 100).toFixed(1)}% at (0,0)`, tone: 'b' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'sig', tex: '\\frac{1}{1 + e^{-z}}', label: 'Sigmoid squashing', meaning: 'Maps any score z ∈ (−∞, ∞) smoothly into probability (0, 1).', tone: 'c' },
+              { id: 'sep', tex: ',\\; z =', interactive: false },
+              { id: 'z', tex: '\\mathbf{w}^\\top \\phi(\\mathbf{x})', label: 'Linear score (logit)', meaning: `Using ${weights.length} features (${featureMode} expansion). Boundary is where z = 0.`, value: `w₀=${weights[0]?.toFixed(2) ?? '0'}`, tone: 'a' },
+            ]}
+            substitutedTex={`\\hat{p}(0,0) = \\sigma(${dot(weights, mapFeatures(0, 0, featureMode)).toFixed(2)}) = ${sigmoid(dot(weights, mapFeatures(0, 0, featureMode))).toFixed(3)}`}
+          />
           <p>Binary cross-entropy loss with L2 regularization:</p>
           <Formula tex={'L(\\mathbf{w}) = -\\frac{1}{n}\\sum_{i=1}^n \\big[y_i \\log \\hat{p}_i + (1-y_i)\\log(1-\\hat{p}_i)\\big] + \\frac{\\lambda}{2}\\|\\mathbf{w}_{1:}\\|^2'} />
           <p className="muted">
-            Its gradient has the remarkably clean form <M>{'\\nabla L = \\frac{1}{n}\\sum (\\hat{p}_i - y_i)\\phi(\\mathbf{x}_i)'}</M>.
+            Current gradient step uses <M>{`\\eta=${lr.toFixed(1)},\\; \\lambda=${l2.toFixed(3)}`}</M>.
           </p>
+        </>
+      }
+      footer={
+        <>
+          <MasteryCard
+            path="/learn/logistic-regression"
+            missionTitle="Bend a linear model around rings"
+            missionGoal="On Circles or XOR, use feature expansion and train until test accuracy reaches ≥ 88%."
+            missionDone={(dataset === 'circles' || dataset === 'xor') && metrics.test.acc >= 0.88}
+            missionStatus={`Dataset: ${dataset} · Test acc: ${(metrics.test.acc * 100).toFixed(1)}% (goal ≥ 88%)`}
+          />
+          <LessonNav currentPath="/learn/logistic-regression" />
         </>
       }
     />

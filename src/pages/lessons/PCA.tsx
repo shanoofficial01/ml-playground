@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D, strokeLine } from '../../components/Plot2D'
-import { Formula, M } from '../../components/Formula'
+import { Formula } from '../../components/Formula'
+import { InteractiveFormula } from '../../components/InteractiveFormula'
+import { LessonNav, MasteryCard } from '../../components/MasteryCard'
 import { MiniBarChart } from '../../components/MiniChart'
 import { Callout, Legend, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon } from '../../components/icons'
@@ -344,13 +346,31 @@ export default function PCA() {
       }
       math={
         <>
-          <p>Sample covariance matrix of centered data <M>{'X_c'}</M>:</p>
-          <Formula tex={'\\Sigma = \\frac{1}{n-1} X_c^\\top X_c'} />
-          <p>Eigen-decomposition gives principal directions <M>{'\\mathbf{v}_k'}</M> and variances <M>{'\\lambda_k'}</M>:</p>
-          <Formula tex={'\\Sigma \\mathbf{v}_k = \\lambda_k \\mathbf{v}_k, \\qquad \\text{explained}_k = \\frac{\\lambda_k}{\\sum_j \\lambda_j}'} />
-          <p className="muted">
-            Current covariance: <code>[[{pca.cov[0][0].toFixed(2)}, {pca.cov[0][1].toFixed(2)}], [{pca.cov[1][0].toFixed(2)}, {pca.cov[1][1].toFixed(2)}]]</code>
-          </p>
+          <p>Sample covariance matrix of centered data:</p>
+          <Formula tex={`\\Sigma = \\begin{bmatrix} ${pca.cov[0][0].toFixed(2)} & ${pca.cov[0][1].toFixed(2)} \\\\ ${pca.cov[1][0].toFixed(2)} & ${pca.cov[1][1].toFixed(2)} \\end{bmatrix}`} />
+          <InteractiveFormula
+            title="Explained variance ratio of PC1"
+            tokens={[
+              { id: 'exp', tex: '\\text{var}_1', label: 'Variance kept by PC1', meaning: 'Fraction of total spread captured when collapsing from 2-D to 1-D.', value: `${(pca.explained1 * 100).toFixed(1)}%`, tone: 'c' },
+              { id: 'eq', tex: '=', interactive: false },
+              { id: 'l1', tex: '\\lambda_1', label: 'Top eigenvalue λ₁', meaning: 'Variance along principal axis PC1 (teal arrow).', value: pca.lambda1.toFixed(2), tone: 'b' },
+              { id: 'div', tex: '/', interactive: false },
+              { id: 'tot', tex: '(\\lambda_1 + \\lambda_2)', label: 'Total variance', meaning: `Sum of variances along PC1 + PC2 (λ₂ = ${pca.lambda2.toFixed(2)}, recon. MSE if dropped).`, value: (pca.lambda1 + pca.lambda2).toFixed(2), tone: 'a' },
+            ]}
+            substitutedTex={`${(pca.explained1 * 100).toFixed(1)}\\% = \\frac{${pca.lambda1.toFixed(2)}}{${pca.lambda1.toFixed(2)} + ${pca.lambda2.toFixed(2)}}`}
+          />
+        </>
+      }
+      footer={
+        <>
+          <MasteryCard
+            path="/learn/pca"
+            missionTitle="Compress 2-D down to 1-D"
+            missionGoal="Click “Project onto PC1” (or drag the collapse slider ≥ 95%) to flatten the cloud onto its principal axis."
+            missionDone={projT >= 0.95}
+            missionStatus={`Collapse onto PC1: ${Math.round(projT * 100)}% (goal ≥ 95%)`}
+          />
+          <LessonNav currentPath="/learn/pca" />
         </>
       }
     />

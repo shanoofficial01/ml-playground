@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { LEARN_ROUTES, PLAYGROUND_ROUTES } from '../routes'
 import { href } from '../lib/router'
+import { isTopicMastered, resetProgress, useProgress } from '../lib/progress'
 import { ACCENT, CLASS_HEX, INK, INK_3, LINE, divergingColor } from '../lib/colors'
-import { ArrowRightIcon } from '../components/icons'
+import { ArrowRightIcon, CheckIcon, ResetIcon } from '../components/icons'
 
-/** Subtle live animated hero canvas showing a smoothly curving decision boundary + net nodes. */
+/** Subtle live animated hero canvas with pointer-reactive probability probe. */
 function HeroCanvas() {
   const ref = useRef<HTMLCanvasElement>(null)
+  const probeRef = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     const canvas = ref.current
@@ -25,6 +27,12 @@ function HeroCanvas() {
       }
     })
 
+    const fieldAt = (x: number, y: number, phase: number) => {
+      const r = Math.hypot(x, y)
+      const ang = Math.atan2(y, x)
+      return Math.sin(r * 5.2 - ang - phase)
+    }
+
     const render = (t: number) => {
       const W = 520
       const H = 360
@@ -32,7 +40,6 @@ function HeroCanvas() {
         canvas.width = W
         canvas.height = H
       }
-      // Low-res smooth boundary field
       const res = 56
       const tmp = document.createElement('canvas')
       tmp.width = res
@@ -45,10 +52,7 @@ function HeroCanvas() {
         const y = (j / res) * 2 - 1
         for (let i = 0; i < res; i++) {
           const x = (i / res) * 2 - 1
-          const r = Math.hypot(x, y)
-          const ang = Math.atan2(y, x)
-          const score = Math.sin(r * 5.2 - ang - phase)
-          const rgb = divergingColor(score, 0.45)
+          const rgb = divergingColor(fieldAt(x, y, phase), 0.45)
           img.data[k++] = rgb[0]
           img.data[k++] = rgb[1]
           img.data[k++] = rgb[2]
@@ -60,7 +64,6 @@ function HeroCanvas() {
       ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(tmp, 0, 0, W, H)
 
-      // Faint coordinate crosshairs
       ctx.strokeStyle = 'rgba(29, 40, 54, 0.12)'
       ctx.lineWidth = 1
       ctx.beginPath()
@@ -70,7 +73,6 @@ function HeroCanvas() {
       ctx.lineTo(W, H / 2)
       ctx.stroke()
 
-      // Spiral sample dots
       for (const p of pts) {
         const px = W / 2 + p.x * (W * 0.4)
         const py = H / 2 + p.y * (H * 0.42)
@@ -83,6 +85,38 @@ function HeroCanvas() {
         ctx.stroke()
       }
 
+      const pr = probeRef.current
+      if (pr) {
+        const nx = (pr.x / W) * 2 - 1
+        const ny = (pr.y / H) * 2 - 1
+        const pBlue = 1 / (1 + Math.exp(-fieldAt(nx, ny, phase) * 2.4))
+        ctx.save()
+        ctx.strokeStyle = 'rgba(29,40,54,0.38)'
+        ctx.setLineDash([4, 4])
+        ctx.beginPath()
+        ctx.moveTo(pr.x, 0); ctx.lineTo(pr.x, H)
+        ctx.moveTo(0, pr.y); ctx.lineTo(W, pr.y)
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.beginPath()
+        ctx.arc(pr.x, pr.y, 7, 0, Math.PI * 2)
+        ctx.fillStyle = pBlue >= 0.5 ? CLASS_HEX[1] : CLASS_HEX[0]
+        ctx.fill()
+        ctx.lineWidth = 2.4
+        ctx.strokeStyle = '#ffffff'
+        ctx.stroke()
+        const bx = Math.min(W - 118, Math.max(8, pr.x + 12))
+        const by = Math.max(8, pr.y - 32)
+        ctx.fillStyle = 'rgba(29,40,54,0.88)'
+        ctx.beginPath()
+        ctx.roundRect(bx, by, 108, 24, 6)
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+        ctx.font = '600 11px "JetBrains Mono", monospace'
+        ctx.fillText(`P(blue)=${(pBlue * 100).toFixed(0)}%`, bx + 10, by + 16)
+        ctx.restore()
+      }
+
       if (!reduced) raf = requestAnimationFrame(render)
     }
 
@@ -90,7 +124,23 @@ function HeroCanvas() {
     return () => cancelAnimationFrame(raf)
   }, [])
 
-  return <canvas ref={ref} style={{ width: '100%', height: 'auto', display: 'block' }} aria-label="Animated spiral decision boundary" />
+  return (
+    <canvas
+      ref={ref}
+      style={{ width: '100%', height: 'auto', display: 'block', cursor: 'crosshair' }}
+      aria-label="Interactive spiral decision boundary preview"
+      onPointerMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect()
+        probeRef.current = {
+          x: ((e.clientX - rect.left) / rect.width) * 520,
+          y: ((e.clientY - rect.top) / rect.height) * 360,
+        }
+      }}
+      onPointerLeave={() => {
+        probeRef.current = null
+      }}
+    />
+  )
 }
 
 /** Crisp procedural canvas schematic thumbnail tailored to each topic route. */
@@ -118,7 +168,38 @@ function TopicThumb({ path }: { path: string }) {
       ctx.stroke()
     }
 
-    if (path.includes('gradient-descent')) {
+    if (path.includes('backprop')) {
+      ctx.strokeStyle = CLASS_HEX[1]; ctx.lineWidth = 1.8
+      ctx.beginPath(); ctx.moveTo(46, 30); ctx.lineTo(118, 48); ctx.lineTo(192, 34); ctx.stroke()
+      ctx.strokeStyle = CLASS_HEX[0]; ctx.lineWidth = 2; ctx.setLineDash([4, 3])
+      ctx.beginPath(); ctx.moveTo(234, 48); ctx.lineTo(192, 62); ctx.lineTo(118, 48); ctx.lineTo(46, 68); ctx.stroke()
+      ctx.setLineDash([])
+      dot(46, 30, CLASS_HEX[1], 5.5)
+      dot(46, 68, CLASS_HEX[1], 5.5)
+      dot(118, 48, INK, 7)
+      dot(192, 34, ACCENT, 5.5)
+      dot(192, 62, ACCENT, 5.5)
+      dot(234, 48, CLASS_HEX[0], 6.5)
+    } else if (path.includes('activations-conv')) {
+      // Left: ReLU/Sigmoid curves
+      ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(18, 68); ctx.lineTo(126, 68); ctx.moveTo(72, 16); ctx.lineTo(72, 82); ctx.stroke()
+      ctx.strokeStyle = CLASS_HEX[1]; ctx.lineWidth = 2.2; ctx.beginPath()
+      for (let i = 0; i <= 40; i++) {
+        const z = (i / 40) * 10 - 5
+        const x = 18 + (i / 40) * 108
+        const y = 72 - (1 / (1 + Math.exp(-z))) * 48
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+      }
+      ctx.stroke()
+      // Right: 3x3 filter grid
+      const vals = [-1, 0, 1, -1, 0, 1, -1, 0, 1]
+      vals.forEach((v, idx) => {
+        const r = Math.floor(idx / 3)
+        const col = idx % 3
+        ctx.fillStyle = v < 0 ? 'rgba(237,132,62,0.45)' : v > 0 ? 'rgba(43,133,196,0.45)' : '#ece6da'
+        ctx.fillRect(166 + col * 24, 18 + r * 20, 21, 17)
+      })
+    } else if (path.includes('gradient-descent')) {
       for (let r = 6; r >= 1; r--) {
         ctx.beginPath()
         ctx.ellipse(W * 0.66, H * 0.56, r * 28, r * 11, -0.25, 0, Math.PI * 2)
@@ -324,6 +405,33 @@ function TopicThumb({ path }: { path: string }) {
 }
 
 export default function Home() {
+  const progress = useProgress()
+  const allRoutes = [...LEARN_ROUTES, ...PLAYGROUND_ROUTES]
+  const masteredCount = allRoutes.filter((r) => isTopicMastered(progress, r.path)).length
+  const nextRoute = allRoutes.find((r) => !isTopicMastered(progress, r.path)) ?? allRoutes[0]
+  const pct = Math.round((masteredCount / allRoutes.length) * 100)
+
+  const renderCard = (r: (typeof allRoutes)[number]) => {
+    const mastered = isTopicMastered(progress, r.path)
+    return (
+      <a key={r.path} href={href(r.path)} className="topic-card">
+        <TopicThumb path={r.path} />
+        <h3>{r.title}</h3>
+        <p>{r.blurb}</p>
+        <div className="meta">
+          {r.tags.map((t) => (
+            <span key={t} className="badge">{t}</span>
+          ))}
+          {mastered && (
+            <span className="mastered-pill">
+              <CheckIcon size={11} /> Mastered
+            </span>
+          )}
+        </div>
+      </a>
+    )
+  }
+
   return (
     <article className="page">
       <section className="hero">
@@ -331,15 +439,15 @@ export default function Home() {
           <div className="eyebrow">Interactive Machine Learning Lab</div>
           <h1>Learn machine learning by playing with it</h1>
           <p className="lede">
-            Explore 9 classic algorithms with live plots, draggable points, and step-by-step math — then build, train, and
-            export real neural networks right inside your browser. Zero installs, zero servers.
+            Master 9 classic algorithms and 5 deep-learning playgrounds with clickable live formulas, hands-on missions,
+            intuition quizzes, and real neural networks running right inside your browser.
           </p>
           <div className="hero-actions">
-            <a href={href('/playground/neural-network')} className="btn btn-primary" id="home-cta-nn">
-              Open Neural Playground <ArrowRightIcon size={15} />
+            <a href={href('/playground/backprop')} className="btn btn-primary" id="home-cta-bp">
+              Try Backprop Microscope <ArrowRightIcon size={15} />
             </a>
-            <a href={href('/learn/gradient-descent')} className="btn" id="home-cta-gd">
-              Start with Gradient Descent
+            <a href={href('/playground/neural-network')} className="btn" id="home-cta-nn">
+              Neural Playground
             </a>
           </div>
         </div>
@@ -348,43 +456,37 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="section-title">
-        <h2>Playgrounds</h2>
-        <span className="muted" style={{ fontSize: '0.86rem' }}>Deep learning & architecture design</span>
-      </div>
-      <div className="card-grid">
-        {PLAYGROUND_ROUTES.map((r) => (
-          <a key={r.path} href={href(r.path)} className="topic-card">
-            <TopicThumb path={r.path} />
-            <h3>{r.title}</h3>
-            <p>{r.blurb}</p>
-            <div className="meta">
-              {r.tags.map((t) => (
-                <span key={t} className="badge">{t}</span>
-              ))}
-            </div>
-          </a>
-        ))}
+      <div className="roadmap-bar">
+        <div className="roadmap-meter">
+          <div className="field-label">
+            <span>Your Mastery Progress</span>
+            <span className="field-value">{masteredCount} / {allRoutes.length} topics ({pct}%)</span>
+          </div>
+          <div className="roadmap-track">
+            <div className="roadmap-fill" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+        <a href={href(nextRoute.path)} className="btn btn-sm btn-primary" id="home-continue">
+          {masteredCount === 0 ? 'Start' : 'Continue'}: {nextRoute.title} <ArrowRightIcon size={13} />
+        </a>
+        {masteredCount > 0 && (
+          <button type="button" className="btn btn-sm btn-ghost" id="home-reset-progress" onClick={resetProgress}>
+            <ResetIcon size={13} /> Reset
+          </button>
+        )}
       </div>
 
       <div className="section-title">
+        <h2>Playgrounds</h2>
+        <span className="muted" style={{ fontSize: '0.86rem' }}>Deep learning, backprop & architecture design</span>
+      </div>
+      <div className="card-grid">{PLAYGROUND_ROUTES.map(renderCard)}</div>
+
+      <div className="section-title">
         <h2>Algorithms</h2>
-        <span className="muted" style={{ fontSize: '0.86rem' }}>9 visual lessons from scratch</span>
+        <span className="muted" style={{ fontSize: '0.86rem' }}>9 visual lessons with live formulas & quizzes</span>
       </div>
-      <div className="card-grid">
-        {LEARN_ROUTES.map((r) => (
-          <a key={r.path} href={href(r.path)} className="topic-card">
-            <TopicThumb path={r.path} />
-            <h3>{r.title}</h3>
-            <p>{r.blurb}</p>
-            <div className="meta">
-              {r.tags.map((t) => (
-                <span key={t} className="badge">{t}</span>
-              ))}
-            </div>
-          </a>
-        ))}
-      </div>
+      <div className="card-grid">{LEARN_ROUTES.map(renderCard)}</div>
     </article>
   )
 }

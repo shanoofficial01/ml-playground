@@ -2,38 +2,38 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px 14px;
-  padding: 14px 16px;
+  gap: 8px 10px;
+  padding: 12px 14px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-1);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 
 .nn-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-right: 10px;
+  gap: 5px;
+  padding-right: 8px;
   border-right: 1px solid var(--line);
 }
 
 .nn-epoch {
-  min-width: 72px;
-  padding: 0 4px;
+  min-width: 56px;
+  padding: 0 2px;
 }
 
 .nn-epoch .label {
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--ink-3);
 }
 
 .nn-epoch .value {
   font-family: var(--font-mono);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 500;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -42,21 +42,48 @@
 .nn-toolbar-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 112px;
+  gap: 3px;
+  min-width: 82px;
 }
 
 .nn-toolbar-field label {
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--ink-3);
 }
 
 .nn-toolbar-field .select {
-  padding: 6px 28px 6px 9px;
-  font-size: 0.84rem;
+  padding: 5px 24px 5px 8px;
+  font-size: 0.8rem;
+}
+
+.nn-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.nn-preset-btn {
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: border-color 120ms var(--ease), color 120ms var(--ease), background 120ms var(--ease);
+}
+
+.nn-preset-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--paper);
 }
 
 .nn-workbench {
