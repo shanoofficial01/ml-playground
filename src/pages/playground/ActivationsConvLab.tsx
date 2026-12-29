@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { InteractiveFormula, type FormulaToken } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { Callout, Panel, Segmented, Select, Slider, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, StepIcon } from '../../components/icons'
 import { ACCENT, CLASS_HEX, INK, INK_3, LINE, divergingColor, rgba } from '../../lib/colors'
@@ -177,7 +178,6 @@ export default function ActivationsConvLab() {
   const [lossId, setLossId] = useState<LossId>('bce')
   const [targetY, setTargetY] = useState<0 | 1>(1)
   const [probeP, setProbeP] = useState(0.22)
-  const [visitedVanishing, setVisitedVanishing] = useState(false)
 
   // Tab B state
   const [imgPreset, setImgPreset] = useState('seven')
@@ -187,22 +187,14 @@ export default function ActivationsConvLab() {
   const [winPos, setWinPos] = useState<{ r: number; c: number }>({ r: 2, c: 4 })
   const [applyRelu, setApplyRelu] = useState(false)
   const [playingConv, setPlayingConv] = useState(false)
-  const [usedConv, setUsedConv] = useState(false)
   const paintValRef = useRef<number | null>(null)
 
   const actCanvasRef = useRef<HTMLCanvasElement>(null)
   const lossCanvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    if (primaryAct === 'sigmoid' && Math.abs(probeZ) >= 4) {
-      setVisitedVanishing(true)
-    }
-  }, [primaryAct, probeZ])
-
-  useEffect(() => {
     if (!playingConv || tab !== 'conv') return
     const timer = window.setInterval(() => {
-      setUsedConv(true)
       setWinPos((p) => {
         const nextC = p.c + 1
         if (nextC < 10) return { r: p.r, c: nextC }
@@ -413,27 +405,27 @@ export default function ActivationsConvLab() {
   const dlVal = lDef.dfn(probeP, targetY)
 
   const actTokens: FormulaToken[] = [
-    { id: 'f', tex: 'f(z)', label: pDef.label, meaning: pDef.note, value: fVal.toFixed(3), tone: 'b' },
-    { id: 'eq', tex: '=', interactive: false },
-    { id: 'expr', tex: pDef.tex, label: 'Formula', meaning: `Evaluated at probe z = ${probeZ.toFixed(2)}.`, value: `z=${probeZ.toFixed(2)}`, tone: 'a' },
-    { id: 'sep', tex: '\\quad', interactive: false },
-    { id: 'df', tex: "f'(z)", label: 'Local slope (derivative)', meaning: 'This exact number multiplies the gradient during backpropagation.', value: dfVal.toFixed(3), tone: 'c' },
+    { id: 'f', story: 'Switch output', tex: 'f(z)', label: pDef.label, mlTerm: 'Activation output', meaning: pDef.note, value: fVal.toFixed(3), tone: 'b' },
+    { id: 'eq', story: '=', tex: '=', interactive: false },
+    { id: 'expr', story: `${pDef.label}(score)`, tex: pDef.tex, label: 'Shape rule', mlTerm: pDef.label, meaning: `Evaluated at probe score z = ${probeZ.toFixed(2)}.`, value: `z = ${probeZ.toFixed(2)}`, tone: 'a' },
+    { id: 'sep', story: '·', tex: '\\quad', interactive: false },
+    { id: 'df', story: 'Awake slope', tex: "f'(z)", label: 'How steep the hill is right here', mlTerm: 'Derivative f′(z)', meaning: 'Blame gets multiplied by this number during backprop — near 0 means Mochi falls asleep!', value: dfVal.toFixed(3), tone: 'c' },
   ]
 
   const lossTokens: FormulaToken[] = [
-    { id: 'l', tex: 'L', label: lDef.label, meaning: lDef.note, value: lVal.toFixed(3), tone: 'a' },
-    { id: 'eq', tex: '=', interactive: false },
-    { id: 'expr', tex: lDef.tex, label: 'Loss formula', meaning: `Target y = ${targetY}, prediction p̂ = ${probeP.toFixed(2)}.`, value: `p̂=${probeP.toFixed(2)}`, tone: 'b' },
-    { id: 'sep', tex: '\\quad', interactive: false },
-    { id: 'dl', tex: '\\frac{dL}{d\\hat{p}}', label: 'Tangent slope', meaning: 'Direction and steepness pulling p̂ toward y.', value: dlVal.toFixed(2), tone: 'd' },
+    { id: 'l', story: 'Oops! score', tex: 'L', label: lDef.label, mlTerm: 'Loss L', meaning: lDef.note, value: lVal.toFixed(3), tone: 'a' },
+    { id: 'eq', story: '=', tex: '=', interactive: false },
+    { id: 'expr', story: lDef.label, tex: lDef.tex, label: 'Penalty rule', mlTerm: 'Loss formula', meaning: `True answer y = ${targetY}, Mochi’s guess p̂ = ${probeP.toFixed(2)}.`, value: `p̂ = ${probeP.toFixed(2)}`, tone: 'b' },
+    { id: 'sep', story: '·', tex: '\\quad', interactive: false },
+    { id: 'dl', story: 'Rescue push', tex: '\\frac{dL}{d\\hat{p}}', label: 'How hard the teacher pulls p̂ toward y', mlTerm: 'Loss gradient dL/dp̂', meaning: 'Steeper slope = bigger wake-up shout when Mochi is wrong!', value: dlVal.toFixed(2), tone: 'd' },
   ]
 
   const convTokens: FormulaToken[] = [
-    { id: 'out', tex: 'O_{i,j}', label: 'Feature map cell', meaning: 'Output at the highlighted cell (row, col).', value: `${activeDotOut.toFixed(2)}`, tone: 'b' },
-    { id: 'eq', tex: '=', interactive: false },
-    { id: 'sum', tex: '\\sum_{u=0}^{2}\\sum_{v=0}^{2}', label: '3×3 sum', meaning: 'Adds all 9 element-wise products inside the sliding window.', tone: 'ink' },
-    { id: 'img', tex: 'I_{i+u,\\,j+v}', label: 'Input pixel patch', meaning: `Top-left corner currently at (${winPos.r}, ${winPos.c}).`, tone: 'c' },
-    { id: 'ker', tex: 'K_{u,v}', label: 'Kernel weight', meaning: 'Learned filter weight detecting edges, corners, or textures.', tone: 'a' },
+    { id: 'out', story: 'Edge score', tex: 'O_{i,j}', label: 'Brightness of the highlighted output square', mlTerm: 'Feature map cell', meaning: 'Big positive score = the 3×3 whisker lens matched a pattern right here!', value: `${activeDotOut.toFixed(2)}`, tone: 'b' },
+    { id: 'eq', story: '=', tex: '=', interactive: false },
+    { id: 'sum', story: 'Add all 9', tex: '\\sum_{u=0}^{2}\\sum_{v=0}^{2}', label: 'Add the 9 matching pixels together', mlTerm: '3×3 dot product sum', meaning: 'Checks every pixel inside the tiny 3×3 magnifying glass.', tone: 'ink' },
+    { id: 'img', story: 'pixel', tex: 'I_{i+u,\\,j+v}', label: 'Input drawing square', mlTerm: 'Image patch', meaning: `Top-left corner currently at (${winPos.r}, ${winPos.c}).`, tone: 'c' },
+    { id: 'ker', story: '× lens weight', tex: 'K_{u,v}', label: 'Filter number in the 3×3 glass', mlTerm: 'Kernel weight K', meaning: 'Positive numbers look for bright pixels; negative look for dark ones!', tone: 'a' },
   ]
 
   const handleDragZ = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -454,22 +446,25 @@ export default function ActivationsConvLab() {
   return (
     <article className="page">
       <header className="page-head">
-        <div className="eyebrow">Playground · Building Blocks</div>
+        <div className="eyebrow">Playground · Brain Building Blocks</div>
         <h1>Activations, Losses & Conv Filters</h1>
         <p className="lede">
-          Understand the three most important micro-mechanics in deep learning: why activation slopes vanish, why loss curves
-          shape learning speed, and how a tiny 3×3 CNN kernel finds edges in images.
+          Meet three deep-learning superpowers with Mochi: why dimmer-switch slopes make neurons fall asleep, why Cross-Entropy
+          shouts loud rescue tips, and how a tiny 3×3 whisker lens finds edges!
         </p>
       </header>
+
+      <CatStoryPlayer
+        topic="activations-conv"
+        live={{ tab, probeZ }}
+        liveBadge={tab === 'conv' ? `Sliding 3×3 lens at (${winPos.r}, ${winPos.c})` : `${ACT_DEFS[primaryAct].label} at z = ${probeZ.toFixed(1)}`}
+      />
 
       <div className="ac-tabs">
         <Segmented
           id="ac-tab"
           value={tab}
-          onChange={(t) => {
-            setTab(t)
-            if (t === 'conv') setUsedConv(true)
-          }}
+          onChange={setTab}
           options={[
             { value: 'act', label: 'Activations & Losses' },
             { value: 'conv', label: '2-D Convolution Kernel Lab' },
@@ -520,19 +515,19 @@ export default function ActivationsConvLab() {
             </div>
             {isVanishing && (
               <div className="ac-alert">
-                <strong>Vanishing gradient alert!</strong> At <code>z = {probeZ.toFixed(1)}</code>,{' '}
-                <code>f′(z) = {dfVal.toFixed(4)}</code>. Multiplying tiny slopes like this across layers freezes learning.
+                <strong>Sleepy neuron alert (vanishing gradient)!</strong> At <code>z = {probeZ.toFixed(1)}</code>, the slope is
+                only <code>f′(z) = {dfVal.toFixed(4)}</code>. Multiplying tiny slopes like this across layers puts Mochi to sleep!
               </div>
             )}
             {isDeadRelu && (
               <div className="ac-alert">
-                <strong>Dead ReLU zone!</strong> Because <code>z &lt; 0</code>, both output and derivative are{' '}
-                <code>0</code> — try <em>LeakyReLU</em> or <em>GELU</em> to keep gradients alive.
+                <strong>Asleep ReLU zone!</strong> Because <code>z &lt; 0</code>, both output and slope drop to <code>0</code>.
+                Try <em>LeakyReLU</em> or <em>GELU</em> to keep the dimmer switch gently awake!
               </div>
             )}
             <div style={{ marginTop: 12 }}>
               <InteractiveFormula
-                title={`${pDef.label} & derivative`}
+                title={`${pDef.label} & awake slope`}
                 tokens={actTokens}
                 substitutedTex={`f(${probeZ.toFixed(1)}) = ${fVal.toFixed(3)}, \\qquad f'(${probeZ.toFixed(1)}) = ${dfVal.toFixed(3)}`}
                 defaultShowLive
@@ -540,7 +535,7 @@ export default function ActivationsConvLab() {
             </div>
           </Panel>
 
-          <Panel title="Loss Function & Gradient Tangent Slope">
+          <Panel title="Oops! Score (Loss) & Rescue Push Slope">
             <div className="ac-chips">
               {(Object.keys(LOSS_DEFS) as LossId[]).map((id) => (
                 <button
@@ -561,10 +556,10 @@ export default function ActivationsConvLab() {
               onPointerMove={(e) => { if (e.buttons === 1) handleDragP(e) }}
             />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 12, marginTop: 10, alignItems: 'end' }}>
-              <Slider id="ac-p" label="Prediction p̂" value={probeP} min={0.02} max={0.98} step={0.02} onChange={setProbeP} format={(v) => v.toFixed(2)} />
+              <Slider id="ac-p" label="Mochi’s guess p̂" value={probeP} min={0.02} max={0.98} step={0.02} onChange={setProbeP} format={(v) => v.toFixed(2)} />
               <Segmented
                 id="ac-target"
-                label="Target y"
+                label="True answer y"
                 value={targetY}
                 options={[{ value: 0, label: '0' }, { value: 1, label: '1' }]}
                 onChange={setTargetY}
@@ -572,7 +567,7 @@ export default function ActivationsConvLab() {
             </div>
             <div style={{ marginTop: 12 }}>
               <InteractiveFormula
-                title={`${lDef.label} at p̂ = ${probeP.toFixed(2)}`}
+                title={`${lDef.label} at guess p̂ = ${probeP.toFixed(2)}`}
                 tokens={lossTokens}
                 substitutedTex={`L(${probeP.toFixed(2)},\\,${targetY}) = ${lVal.toFixed(3)}, \\qquad \\frac{dL}{d\\hat{p}} = ${dlVal.toFixed(2)}`}
                 defaultShowLive
@@ -580,18 +575,19 @@ export default function ActivationsConvLab() {
             </div>
             <Callout>
               <span>
-                <strong>Try it:</strong> keep Target <code>y = 1</code> and drag <code>p̂</code> down to <code>0.06</code>.
-                Compare the tangent slope on <em>Cross-Entropy</em> (huge rescue push!) vs <em>MSE</em> (gentle slope).
+                <strong>Try it:</strong> keep True answer <code>y = 1</code> and drag guess <code>p̂</code> down to{' '}
+                <code>0.06</code>. Compare the rescue push on <em>Cross-Entropy</em> (HUGE wake-up shout!) vs <em>MSE</em> (tiny
+                polite nudge).
               </span>
             </Callout>
           </Panel>
         </div>
       ) : (
         <Panel
-          title="3×3 Convolution Pipeline (12×12 → 10×10 → 5×5)"
+          title="3×3 Whisker Lens Pipeline (12×12 → 10×10 → 5×5)"
           actions={
             <>
-              <button type="button" className="btn btn-sm btn-primary" id="ac-conv-play" onClick={() => { setUsedConv(true); setPlayingConv((p) => !p) }}>
+              <button type="button" className="btn btn-sm btn-primary" id="ac-conv-play" onClick={() => setPlayingConv((p) => !p)}>
                 {playingConv ? <PauseIcon size={13} /> : <PlayIcon size={13} />} {playingConv ? 'Pause' : 'Slide window'}
               </button>
               <button
@@ -599,7 +595,6 @@ export default function ActivationsConvLab() {
                 className="btn btn-sm"
                 id="ac-conv-step"
                 onClick={() => {
-                  setUsedConv(true)
                   setPlayingConv(false)
                   setWinPos((p) => (p.c + 1 < 10 ? { r: p.r, c: p.c + 1 } : { r: (p.r + 1) % 10, c: 0 }))
                 }}
@@ -622,16 +617,16 @@ export default function ActivationsConvLab() {
                   { value: 'diag', label: 'Diagonal' },
                   { value: 'square', label: 'Filled square' },
                 ]}
-                onChange={(id) => { setImgPreset(id); setImage(makePresetImage(id)); setUsedConv(true) }}
+                onChange={(id) => { setImgPreset(id); setImage(makePresetImage(id)) }}
               />
             </div>
             <div style={{ minWidth: 170 }}>
               <Select
                 id="ac-ker-preset"
-                label="Kernel preset"
+                label="Whisker lens (kernel)"
                 value={kernelPreset}
                 options={Object.entries(KERNEL_PRESETS).map(([k, v]) => ({ value: k, label: v.label }))}
-                onChange={(id) => { setKernelPreset(id); setKernel(KERNEL_PRESETS[id].k.map((r) => [...r])); setUsedConv(true) }}
+                onChange={(id) => { setKernelPreset(id); setKernel(KERNEL_PRESETS[id].k.map((r) => [...r])) }}
               />
             </div>
             <Toggle id="ac-conv-relu" label="Apply ReLU before pooling" checked={applyRelu} onChange={setApplyRelu} />
@@ -658,7 +653,6 @@ export default function ActivationsConvLab() {
                         onPointerDown={() => {
                           const next = val ? 0 : 1
                           paintValRef.current = next
-                          setUsedConv(true)
                           setImage((img) => img.map((rw, ri) => (ri === r ? rw.map((v, ci) => (ci === c ? next : v)) : rw)))
                         }}
                         onPointerEnter={() => {
@@ -690,7 +684,6 @@ export default function ActivationsConvLab() {
                       onChange={(e) => {
                         const num = Number(e.target.value)
                         if (!Number.isFinite(num)) return
-                        setUsedConv(true)
                         setKernel((kk) => kk.map((rw, ri) => (ri === r ? rw.map((v, ci) => (ci === c ? num : v)) : rw)))
                       }}
                     />
@@ -716,7 +709,7 @@ export default function ActivationsConvLab() {
                         aria-label={`feature ${r},${c}: ${val.toFixed(1)}`}
                         className={`conv-out-cell ${selected ? 'selected' : ''}`}
                         style={{ background: rgba(rgb, 1) }}
-                        onClick={() => { setPlayingConv(false); setWinPos({ r, c }); setUsedConv(true) }}
+                        onClick={() => { setPlayingConv(false); setWinPos({ r, c }) }}
                       />
                     )
                   }),
@@ -768,7 +761,7 @@ export default function ActivationsConvLab() {
 
           <div style={{ marginTop: 14 }}>
             <InteractiveFormula
-              title="2-D Convolution at highlighted window"
+              title="3×3 lens score at highlighted spot"
               tokens={convTokens}
               substitutedTex={`O_{${winPos.r},${winPos.c}} = ${activeDotRaw.toFixed(2)}${applyRelu ? ` \\xrightarrow{\\text{ReLU}} ${activeDotOut.toFixed(2)}` : ''}`}
               defaultShowLive
@@ -777,12 +770,23 @@ export default function ActivationsConvLab() {
         </Panel>
       )}
 
-      <MasteryCard
+      <StoryCheck
         path="/playground/activations-conv"
-        missionTitle="Explore vanishing slopes & filters"
-        missionGoal="Drag Sigmoid’s probe to |z| ≥ 4 to trigger the vanishing gradient alert, AND explore the 2-D Convolution Kernel Lab tab."
-        missionDone={visitedVanishing && usedConv}
-        missionStatus={`Vanishing Sigmoid: ${visitedVanishing ? '✓' : 'pending'} · Conv Lab: ${usedConv ? '✓' : 'pending'}`}
+        experimentTitle={tab === 'act' ? 'Put Mochi to sleep — then wake her up!' : 'Slide the 3×3 whisker lens!'}
+        experimentPrompt={
+          tab === 'act'
+            ? 'Slide Sigmoid’s z out to +4 or −4 to watch the slope flatten (sleepy neuron!). Then switch to 2-D Convolution Kernel Lab above to spot edges on a drawing!'
+            : 'Press Slide window or paint your own line on the 12×12 grid — switch between Vertical edge, Horizontal edge, and Box blur to see what each lens spots!'
+        }
+        liveReaction={
+          tab === 'conv'
+            ? `Whisker lens at (${winPos.r}, ${winPos.c}) gives edge score ${activeDotOut.toFixed(2)}!`
+            : isVanishing
+              ? `Zzz… ${ACT_DEFS[primaryAct].label} slope is only ${dfVal.toFixed(4)} right now — vanishing gradient!`
+              : isDeadRelu
+                ? `ReLU is asleep at z = ${probeZ.toFixed(1)} (output = 0, slope = 0)!`
+                : `${ACT_DEFS[primaryAct].label} at z = ${probeZ.toFixed(1)} is awake with slope ${dfVal.toFixed(3)}.`
+        }
       />
       <LessonNav currentPath="/playground/activations-conv" />
     </article>

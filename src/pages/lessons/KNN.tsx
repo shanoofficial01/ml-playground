@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
-import { Formula, M } from '../../components/Formula'
+import { Formula } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { Callout, Legend, Segmented, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { ResetIcon, ShuffleIcon } from '../../components/icons'
 import { CLASS_HEX, INK, classTint, mix, type RGB } from '../../lib/colors'
@@ -80,7 +81,14 @@ export default function KNN() {
   return (
     <LessonLayout
       title="K-Nearest Neighbors"
-      lede="The laziest learner there is: it memorizes the training set, and to classify a new point it simply asks the k closest examples to vote."
+      lede="No studying at all! Mochi just remembers every cat friend in the yard — when a new spot appears, she asks the k closest friends to vote."
+      story={
+        <CatStoryPlayer
+          topic="knn"
+          live={{ k }}
+          liveBadge={`Asking ${k} closest friend${k === 1 ? '' : 's'}`}
+        />
+      }
       visual={
         <>
           <Plot2D
@@ -205,29 +213,31 @@ export default function KNN() {
       }
       math={
         <>
-          <p>Distance between points <M>{'\\mathbf{a}'}</M> and <M>{'\\mathbf{b}'}</M>:</p>
-          <Formula tex={metric === 'euclidean' ? 'd_2(\\mathbf{a},\\mathbf{b}) = \\sqrt{\\textstyle\\sum_j (a_j-b_j)^2}' : 'd_1(\\mathbf{a},\\mathbf{b}) = \\textstyle\\sum_j |a_j-b_j|'} />
           <InteractiveFormula
-            title="Live weighted majority vote"
+            title="How Mochi takes a neighborhood vote"
             tokens={[
-              { id: 'yhat', tex: '\\hat{y}(\\mathbf{x})', label: 'Predicted label', meaning: 'Winning class around the black-ringed probe point.', value: probeVote ? `Class ${'ABC'[probeVote.label]}` : '—', tone: 'c' },
-              { id: 'eq', tex: '= \\arg\\max_c', interactive: false },
-              { id: 'sum', tex: '\\sum_{i \\in N_k(\\mathbf{x})}', label: `Neighborhood (k=${k})`, meaning: 'Loops over the k closest training points connected by dashed lines.', value: probeNeighbors.length && probe ? `max d=${dist(probe.x, probe.y, trainAll[probeNeighbors[probeNeighbors.length - 1]].x, trainAll[probeNeighbors[probeNeighbors.length - 1]].y, metric).toFixed(2)}` : '—', tone: 'b' },
-              { id: 'w', tex: 'w_i', label: 'Vote weight', meaning: weighted ? 'Inverse distance 1/d so closer neighbors shout louder.' : 'Uniform weight 1 so every neighbor has an equal vote.', value: weighted ? '1 / d' : '1', tone: 'a' },
-              { id: 'ind', tex: '\\mathbb{1}[y_i = c]', label: 'Class indicator', meaning: 'Adds weight only to class c when neighbor i belongs to class c.', value: probeVote ? `${(probeVote.confidence * 100).toFixed(0)}% share` : '—', tone: 'd' },
+              { id: 'yhat', story: 'Winning guess', tex: '\\hat{y}(\\mathbf{x})', label: 'Color chosen for this spot', mlTerm: 'Predicted label (ŷ)', meaning: 'Whichever group gets the most votes from nearby cat friends!', value: probeVote ? `Class ${'ABC'[probeVote.label]}` : '—', tone: 'c' },
+              { id: 'eq', story: '= biggest vote of', tex: '= \\arg\\max_c', interactive: false },
+              { id: 'sum', story: `k=${k} closest cats`, tex: '\\sum_{i \\in N_k(\\mathbf{x})}', label: 'The nearest neighbors', mlTerm: 'Neighborhood Nₖ(x)', meaning: 'Finds the k dots connected by dashed ruler lines around the probe.', value: probeNeighbors.length && probe ? `farthest=${dist(probe.x, probe.y, trainAll[probeNeighbors[probeNeighbors.length - 1]].x, trainAll[probeNeighbors[probeNeighbors.length - 1]].y, metric).toFixed(2)}` : '—', tone: 'b' },
+              { id: 'w', story: weighted ? 'closer counts more' : 'equal 1 vote each', tex: 'w_i', label: 'How loud each vote is', mlTerm: 'Vote weight (wᵢ)', meaning: weighted ? 'Uses 1/distance so right-next-door friends shout louder!' : 'Every neighbor gets 1 fair vote.', value: weighted ? '1 / d' : '1', tone: 'a' },
+              { id: 'ind', story: 'matches color c', tex: '\\mathbb{1}[y_i = c]', label: 'Count only matching friends', mlTerm: 'Indicator 𝟙[yᵢ = c]', meaning: 'Equals 1 if neighbor i is in group c, else 0.', value: probeVote ? `${(probeVote.confidence * 100).toFixed(0)}% vote` : '—', tone: 'd' },
             ]}
-            substitutedTex={probeVote ? `\\text{Vote winner: Class ${'ABC'[probeVote.label]}} \\;(${(probeVote.confidence * 100).toFixed(1)}\\% \\text{ of } k=${k} \\text{ neighbors})` : undefined}
+            substitutedTex={probeVote ? `\\text{Winner: Class ${'ABC'[probeVote.label]}} \\;(${(probeVote.confidence * 100).toFixed(1)}\\% \\text{ of } k=${k} \\text{ cats})` : undefined}
           />
+          <Formula tex={metric === 'euclidean' ? 'd_2(\\mathbf{a},\\mathbf{b}) = \\sqrt{\\textstyle\\sum_j (a_j-b_j)^2}' : 'd_1(\\mathbf{a},\\mathbf{b}) = \\textstyle\\sum_j |a_j-b_j|'} caption={metric === 'euclidean' ? 'Straight-line crow-flies ruler distance.' : 'City-block grid walking distance.'} />
         </>
       }
       footer={
         <>
-          <MasteryCard
+          <StoryCheck
             path="/learn/knn"
-            missionTitle="Balance k for clean generalization"
-            missionGoal="Tune k (and distance weighting if you like) to reach ≥ 88% test accuracy on any dataset."
-            missionDone={testAcc >= 0.88}
-            missionStatus={`k = ${k} · Test acc: ${(testAcc * 100).toFixed(1)}% (goal ≥ 88%)`}
+            experimentTitle="Watch lonely islands vanish!"
+            experimentPrompt="Slide k all the way down to 1 on noisy Moons and spot tiny lonely islands. Now raise k up to 15 and watch the map calm down!"
+            liveReaction={
+              k === 1
+                ? 'At k = 1, Mochi trusts one single neighbor — even a grumpy outlier!'
+                : `Asking ${k} friends gives ${(testAcc * 100).toFixed(1)}% accuracy on unseen test dots.`
+            }
           />
           <LessonNav currentPath="/learn/knn" />
         </>

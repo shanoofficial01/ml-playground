@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { InteractiveFormula, type FormulaToken } from '../../components/InteractiveFormula'
-import { MasteryCard, LessonNav } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Panel, Select, Slider, Stat } from '../../components/ui'
 import { ArrowRightIcon, PauseIcon, PlayIcon, ResetIcon } from '../../components/icons'
@@ -33,6 +34,7 @@ const f2 = (v: number) => v.toFixed(2)
 
 function buildSelectionFormulas(sel: Selection, st: MicroState): { fwdTitle: string; fwd: FormulaToken[]; fwdSub: string; bwdTitle: string; bwd: FormulaToken[]; bwdSub: string } {
   const actName = st.act === 'relu' ? '\\text{ReLU}' : st.act === 'sigmoid' ? '\\sigma' : '\\tanh'
+  const actPlain = st.act === 'relu' ? 'ReLU gate' : st.act === 'sigmoid' ? 'Sigmoid squeezer' : 'Tanh squeezer'
   const dActTex =
     st.act === 'relu'
       ? '\\mathbb{1}[z > 0]'
@@ -47,24 +49,26 @@ function buildSelectionFormulas(sel: Selection, st: MicroState): { fwdTitle: str
     const gVal = is1 ? st.dw11 : st.dw12
     const wTex = is1 ? 'w_{11}' : 'w_{12}'
     const xTex = is1 ? 'x_1' : 'x_2'
+    const wName = is1 ? 'w₁₁' : 'w₁₂'
+    const xName = is1 ? 'x₁' : 'x₂'
     return {
-      fwdTitle: `Forward contribution of ${is1 ? 'w₁₁' : 'w₁₂'}`,
+      fwdTitle: `Forward: how wire ${wName} pushes kitten h₁`,
       fwd: [
-        { id: 'z1', tex: 'z_1', label: 'Pre-activation z₁', meaning: 'Weighted sum arriving at hidden neuron h₁ before activation.', value: fmt(st.z1), tone: 'b' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'w', tex: wTex, label: `Weight ${is1 ? 'w₁₁' : 'w₁₂'}`, meaning: 'Adjustable multiplier on this connection.', value: f2(wVal), tone: 'a' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'x', tex: xTex, label: `Input ${is1 ? 'x₁' : 'x₂'}`, meaning: 'Signal entering from the input layer.', value: f2(xVal), tone: 'c' },
-        { id: 'rest', tex: '+ \\text{other}', label: 'Other terms', meaning: 'Contribution from the other input weight and bias b₁.', value: fmt(st.z1 - wVal * xVal), tone: 'ink' },
+        { id: 'z1', story: 'Raw score at h₁', tex: 'z_1', label: 'Sum arriving at hidden kitten h₁', mlTerm: 'Pre-activation z₁', meaning: 'Weighted inputs added together before the dimmer switch runs.', value: fmt(st.z1), tone: 'b' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'w', story: `Wire ${wName}`, tex: wTex, label: `Strength knob on wire ${wName}`, mlTerm: `Weight ${wName}`, meaning: 'Mochi tweaks this knob to jump closer to the fish!', value: f2(wVal), tone: 'a' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'x', story: `Clue ${xName}`, tex: xTex, label: `Eye clue ${xName}`, mlTerm: `Input ${xName}`, meaning: 'Raw number entering the brain from Mochi’s eyes.', value: f2(xVal), tone: 'c' },
+        { id: 'rest', story: '+ rest', tex: '+ \\text{other}', label: 'Other wire + bias b₁', mlTerm: 'Remaining sum', meaning: 'What the other wire and baseline shift add to h₁.', value: fmt(st.z1 - wVal * xVal), tone: 'ink' },
       ],
       fwdSub: `${fmt(st.z1)} = (${f2(wVal)})(${f2(xVal)}) + ${fmt(st.z1 - wVal * xVal)}`,
-      bwdTitle: `Chain rule for ∂L / ∂${is1 ? 'w₁₁' : 'w₁₂'}`,
+      bwdTitle: `Backward blame on wire ${wName}`,
       bwd: [
-        { id: 'g', tex: `\\frac{\\partial L}{\\partial ${wTex}}`, label: 'Weight gradient', meaning: 'How much loss changes if we nudge this weight up slightly.', value: fmt(gVal), tone: 'a' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'up', tex: '\\frac{\\partial L}{\\partial z_1}', label: 'Upstream gradient', meaning: 'Sensitivity of loss to h₁’s pre-activation z₁.', value: fmt(st.dZ1), tone: 'd' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'loc', tex: xTex, label: 'Local slope', meaning: `Since z₁ contains ${is1 ? 'w₁₁·x₁' : 'w₁₂·x₂'}, its derivative w.r.t. weight is simply ${is1 ? 'x₁' : 'x₂'}.`, value: f2(xVal), tone: 'c' },
+        { id: 'g', story: `Blame on ${wName}`, tex: `\\frac{\\partial L}{\\partial ${wTex}}`, label: 'How much this wire caused the missed fish', mlTerm: `Gradient ∂L/∂${wName}`, meaning: 'Positive blame → turn knob down. Negative blame → turn knob up!', value: fmt(gVal), tone: 'a' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'up', story: 'Blame reaching h₁', tex: '\\frac{\\partial L}{\\partial z_1}', label: 'Error spark passed back from the output', mlTerm: 'Upstream gradient ∂L/∂z₁', meaning: 'How urgently kitten h₁ wishes its raw score moved.', value: fmt(st.dZ1), tone: 'd' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'loc', story: `Clue ${xName}`, tex: xTex, label: `How loud clue ${xName} was`, mlTerm: 'Local derivative', meaning: `If clue ${xName} was 0, this wire gets 0 blame — it didn’t send any signal!`, value: f2(xVal), tone: 'c' },
       ],
       bwdSub: `${fmt(gVal)} = (${fmt(st.dZ1)}) \\times (${f2(xVal)})`,
     }
@@ -77,24 +81,26 @@ function buildSelectionFormulas(sel: Selection, st: MicroState): { fwdTitle: str
     const gVal = is1 ? st.dw21 : st.dw22
     const wTex = is1 ? 'w_{21}' : 'w_{22}'
     const xTex = is1 ? 'x_1' : 'x_2'
+    const wName = is1 ? 'w₂₁' : 'w₂₂'
+    const xName = is1 ? 'x₁' : 'x₂'
     return {
-      fwdTitle: `Forward contribution of ${is1 ? 'w₂₁' : 'w₂₂'}`,
+      fwdTitle: `Forward: how wire ${wName} pushes kitten h₂`,
       fwd: [
-        { id: 'z2', tex: 'z_2', label: 'Pre-activation z₂', meaning: 'Weighted sum arriving at hidden neuron h₂ before activation.', value: fmt(st.z2), tone: 'b' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'w', tex: wTex, label: `Weight ${is1 ? 'w₂₁' : 'w₂₂'}`, meaning: 'Adjustable multiplier on this connection.', value: f2(wVal), tone: 'a' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'x', tex: xTex, label: `Input ${is1 ? 'x₁' : 'x₂'}`, meaning: 'Signal entering from the input layer.', value: f2(xVal), tone: 'c' },
-        { id: 'rest', tex: '+ \\text{other}', label: 'Other terms', meaning: 'Contribution from the other input weight and bias b₂.', value: fmt(st.z2 - wVal * xVal), tone: 'ink' },
+        { id: 'z2', story: 'Raw score at h₂', tex: 'z_2', label: 'Sum arriving at hidden kitten h₂', mlTerm: 'Pre-activation z₂', meaning: 'Weighted inputs added together before h₂’s dimmer switch runs.', value: fmt(st.z2), tone: 'b' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'w', story: `Wire ${wName}`, tex: wTex, label: `Strength knob on wire ${wName}`, mlTerm: `Weight ${wName}`, meaning: 'Adjustable multiplier between input and kitten h₂.', value: f2(wVal), tone: 'a' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'x', story: `Clue ${xName}`, tex: xTex, label: `Eye clue ${xName}`, mlTerm: `Input ${xName}`, meaning: 'Signal entering from Mochi’s eyes.', value: f2(xVal), tone: 'c' },
+        { id: 'rest', story: '+ rest', tex: '+ \\text{other}', label: 'Other wire + bias b₂', mlTerm: 'Remaining sum', meaning: 'Contribution from the other input wire and bias b₂.', value: fmt(st.z2 - wVal * xVal), tone: 'ink' },
       ],
       fwdSub: `${fmt(st.z2)} = (${f2(wVal)})(${f2(xVal)}) + ${fmt(st.z2 - wVal * xVal)}`,
-      bwdTitle: `Chain rule for ∂L / ∂${is1 ? 'w₂₁' : 'w₂₂'}`,
+      bwdTitle: `Backward blame on wire ${wName}`,
       bwd: [
-        { id: 'g', tex: `\\frac{\\partial L}{\\partial ${wTex}}`, label: 'Weight gradient', meaning: 'How much loss changes if we nudge this weight up slightly.', value: fmt(gVal), tone: 'a' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'up', tex: '\\frac{\\partial L}{\\partial z_2}', label: 'Upstream gradient', meaning: 'Sensitivity of loss to h₂’s pre-activation z₂.', value: fmt(st.dZ2), tone: 'd' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'loc', tex: xTex, label: 'Local slope', meaning: `Derivative of z₂ w.r.t. ${is1 ? 'w₂₁' : 'w₂₂'} is simply ${is1 ? 'x₁' : 'x₂'}.`, value: f2(xVal), tone: 'c' },
+        { id: 'g', story: `Blame on ${wName}`, tex: `\\frac{\\partial L}{\\partial ${wTex}}`, label: 'How much wire caused the miss', mlTerm: `Gradient ∂L/∂${wName}`, meaning: 'Tells Mochi which way to nudge this knob next jump!', value: fmt(gVal), tone: 'a' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'up', story: 'Blame reaching h₂', tex: '\\frac{\\partial L}{\\partial z_2}', label: 'Error spark passed back into h₂', mlTerm: 'Upstream gradient ∂L/∂z₂', meaning: 'Sensitivity of the fish-miss score to z₂.', value: fmt(st.dZ2), tone: 'd' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'loc', story: `Clue ${xName}`, tex: xTex, label: `Signal strength ${xName}`, mlTerm: 'Local derivative', meaning: `Since wire multiplies ${xName}, blame scales directly with ${xName}!`, value: f2(xVal), tone: 'c' },
       ],
       bwdSub: `${fmt(gVal)} = (${fmt(st.dZ2)}) \\times (${f2(xVal)})`,
     }
@@ -107,24 +113,26 @@ function buildSelectionFormulas(sel: Selection, st: MicroState): { fwdTitle: str
     const gVal = is1 ? st.dv1 : st.dv2
     const vTex = is1 ? 'v_1' : 'v_2'
     const hTex = is1 ? 'h_1' : 'h_2'
+    const vName = is1 ? 'v₁' : 'v₂'
+    const hName = is1 ? 'h₁' : 'h₂'
     return {
-      fwdTitle: `Forward contribution of ${is1 ? 'v₁' : 'v₂'}`,
+      fwdTitle: `Forward: kitten ${hName}’s vote on the jump`,
       fwd: [
-        { id: 'z3', tex: 'z_3', label: 'Output logit z₃', meaning: 'Score before the final sigmoid squashes it to (0, 1).', value: fmt(st.z3), tone: 'b' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'v', tex: vTex, label: `Output weight ${is1 ? 'v₁' : 'v₂'}`, meaning: 'How strongly this hidden neuron votes on the output.', value: f2(vVal), tone: 'a' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'h', tex: hTex, label: `Hidden output ${is1 ? 'h₁' : 'h₂'}`, meaning: 'Activated output of the hidden neuron.', value: fmt(hVal), tone: 'c' },
-        { id: 'rest', tex: '+ \\text{other}', label: 'Other terms', meaning: 'Other hidden term plus output bias b₃.', value: fmt(st.z3 - vVal * hVal), tone: 'ink' },
+        { id: 'z3', story: 'Jump power score', tex: 'z_3', label: 'Score before final sigmoid squeezer', mlTerm: 'Output logit z₃', meaning: 'Combines both hidden kittens’ votes plus baseline b₃.', value: fmt(st.z3), tone: 'b' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'v', story: `Trust ${vName}`, tex: vTex, label: `How much Mochi trusts kitten ${hName}`, mlTerm: `Output weight ${vName}`, meaning: 'Negative means Mochi does the opposite of what this kitten suggests.', value: f2(vVal), tone: 'a' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'h', story: `Kitten ${hName}`, tex: hTex, label: `Output of hidden kitten ${hName}`, mlTerm: `Activation ${hName}`, meaning: 'Message sent from the middle layer toward the jump.', value: fmt(hVal), tone: 'c' },
+        { id: 'rest', story: '+ rest', tex: '+ \\text{other}', label: 'Other kitten + bias b₃', mlTerm: 'Remaining sum', meaning: 'Other hidden neuron’s vote plus output bias b₃.', value: fmt(st.z3 - vVal * hVal), tone: 'ink' },
       ],
       fwdSub: `${fmt(st.z3)} = (${f2(vVal)})(${fmt(hVal)}) + ${fmt(st.z3 - vVal * hVal)}`,
-      bwdTitle: `Chain rule for ∂L / ∂${is1 ? 'v₁' : 'v₂'}`,
+      bwdTitle: `Backward blame on wire ${vName}`,
       bwd: [
-        { id: 'g', tex: `\\frac{\\partial L}{\\partial ${vTex}}`, label: 'Weight gradient', meaning: 'Direct gradient telling v how to move to reduce loss.', value: fmt(gVal), tone: 'a' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'up', tex: '\\frac{\\partial L}{\\partial z_3}', label: 'Upstream gradient', meaning: 'Error signal arriving at output logit z₃.', value: fmt(st.dZ3), tone: 'd' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'loc', tex: hTex, label: 'Hidden activation', meaning: 'If a hidden neuron outputs 0, its outgoing weight gets 0 gradient.', value: fmt(hVal), tone: 'c' },
+        { id: 'g', story: `Blame on ${vName}`, tex: `\\frac{\\partial L}{\\partial ${vTex}}`, label: 'How to adjust trust in this kitten', mlTerm: `Gradient ∂L/∂${vName}`, meaning: 'Directly updates wire weight v every step!', value: fmt(gVal), tone: 'a' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'up', story: 'Jump blame', tex: '\\frac{\\partial L}{\\partial z_3}', label: 'Error spark at the jump score', mlTerm: 'Upstream gradient ∂L/∂z₃', meaning: 'Comes straight from how far Mochi missed the fish!', value: fmt(st.dZ3), tone: 'd' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'loc', story: `Kitten ${hName}`, tex: hTex, label: `How loudly ${hName} spoke`, mlTerm: 'Local derivative', meaning: 'If a kitten stayed silent (output 0), its wire gets zero blame.', value: fmt(hVal), tone: 'c' },
       ],
       bwdSub: `${fmt(gVal)} = (${fmt(st.dZ3)}) \\times (${fmt(hVal)})`,
     }
@@ -142,21 +150,22 @@ function buildSelectionFormulas(sel: Selection, st: MicroState): { fwdTitle: str
     const wB = is1 ? st.params.w12 : st.params.w22
     const bVal = is1 ? st.params.b1 : st.params.b2
     const idx = is1 ? '1' : '2'
+    const hName = is1 ? 'h₁' : 'h₂'
     return {
-      fwdTitle: `Hidden neuron h${is1 ? '₁' : '₂'} forward pass`,
+      fwdTitle: `Forward: inside hidden kitten ${hName}`,
       fwd: [
-        { id: 'h', tex: `h_${idx}`, label: `Neuron output h${is1 ? '₁' : '₂'}`, meaning: 'Activated signal sent to the output layer.', value: fmt(hVal), tone: 'b' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'act', tex: `${actName}(z_${idx})`, label: 'Activation function', meaning: `Applied to pre-activation z${is1 ? '₁' : '₂'} = ${f2(wA)}·${f2(st.x1)} + ${f2(wB)}·${f2(st.x2)} + ${f2(bVal)} = ${fmt(zVal)}.`, value: `z=${fmt(zVal)}`, tone: 'c' },
+        { id: 'h', story: `Kitten ${hName} out`, tex: `h_${idx}`, label: `Final signal from ${hName}`, mlTerm: `Hidden activation ${hName}`, meaning: 'Passed onward to the output jump neuron.', value: fmt(hVal), tone: 'b' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'act', story: `${actPlain}(raw score)`, tex: `${actName}(z_${idx})`, label: 'Dimmer switch bends the signal', mlTerm: 'Activation function', meaning: `Applied to z${is1 ? '₁' : '₂'} = ${f2(wA)}·${f2(st.x1)} + ${f2(wB)}·${f2(st.x2)} + ${f2(bVal)} = ${fmt(zVal)}.`, value: `z = ${fmt(zVal)}`, tone: 'c' },
       ],
       fwdSub: `h_${idx} = ${actName}(${fmt(zVal)}) = ${fmt(hVal)}`,
-      bwdTitle: `Chain rule through h${is1 ? '₁' : '₂'}`,
+      bwdTitle: `Backward chain rule through ${hName}`,
       bwd: [
-        { id: 'dz', tex: `\\frac{\\partial L}{\\partial z_${idx}}`, label: `Gradient at z${is1 ? '₁' : '₂'}`, meaning: 'Error signal that flows onward into this neuron’s input weights.', value: fmt(dZ), tone: 'a' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'dh', tex: `\\frac{\\partial L}{\\partial h_${idx}}`, label: 'Upstream from output', meaning: `Equal to (∂L/∂z₃)·v${is1 ? '₁' : '₂'} = (${fmt(st.dZ3)})·(${f2(vVal)}).`, value: fmt(dH), tone: 'd' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'da', tex: dActTex, label: 'Activation derivative', meaning: 'If this local slope is near 0 (saturated sigmoid or dead ReLU), gradients vanish!', value: fmt(dAct), tone: 'c' },
+        { id: 'dz', story: `Blame passing ${hName}`, tex: `\\frac{\\partial L}{\\partial z_${idx}}`, label: 'Blame continuing back to input wires', mlTerm: `Gradient ∂L/∂z${is1 ? '₁' : '₂'}`, meaning: 'Gets multiplied again by x₁ and x₂ to update w wires!', value: fmt(dZ), tone: 'a' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'dh', story: 'From output', tex: `\\frac{\\partial L}{\\partial h_${idx}}`, label: 'Blame sent back through wire v', mlTerm: 'Upstream gradient', meaning: `Equal to (jump blame) × v${is1 ? '₁' : '₂'} = (${fmt(st.dZ3)})·(${f2(vVal)}).`, value: fmt(dH), tone: 'd' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'da', story: 'Dimmer slope', tex: dActTex, label: 'How awake this dimmer switch is', mlTerm: 'Activation derivative', meaning: 'If near 0 (sleepy Sigmoid tail or dead ReLU), blame vanishes!', value: fmt(dAct), tone: 'c' },
       ],
       bwdSub: `${fmt(dZ)} = (${fmt(dH)}) \\times (${fmt(dAct)})`,
     }
@@ -164,20 +173,20 @@ function buildSelectionFormulas(sel: Selection, st: MicroState): { fwdTitle: str
 
   if (sel === 'yhat') {
     return {
-      fwdTitle: 'Output neuron ŷ forward pass',
+      fwdTitle: 'Forward: Mochi’s final jump guess ŷ',
       fwd: [
-        { id: 'y', tex: '\\hat{y}', label: 'Prediction ŷ', meaning: 'Final probability-like output in (0, 1).', value: fmt(st.yhat), tone: 'b' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'sig', tex: '\\sigma(z_3)', label: 'Sigmoid of logit z₃', meaning: `z₃ = v₁·h₁ + v₂·h₂ + b₃ = ${fmt(st.z3)}.`, value: fmt(st.z3), tone: 'c' },
+        { id: 'y', story: 'Mochi’s guess', tex: '\\hat{y}', label: 'Final jump height (0 to 1)', mlTerm: 'Prediction ŷ', meaning: 'Output squashed cleanly between 0 and 1.', value: fmt(st.yhat), tone: 'b' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'sig', story: 'S-curve(score)', tex: '\\sigma(z_3)', label: 'Sigmoid squeezer on raw score', mlTerm: 'Sigmoid(z₃)', meaning: `z₃ = v₁·h₁ + v₂·h₂ + b₃ = ${fmt(st.z3)}.`, value: fmt(st.z3), tone: 'c' },
       ],
       fwdSub: `\\hat{y} = \\sigma(${fmt(st.z3)}) = ${fmt(st.yhat)}`,
-      bwdTitle: 'Chain rule through output sigmoid',
+      bwdTitle: 'Backward blame through final S-curve',
       bwd: [
-        { id: 'dz3', tex: '\\frac{\\partial L}{\\partial z_3}', label: 'Gradient at z₃', meaning: 'Error signal entering the output layer.', value: fmt(st.dZ3), tone: 'a' },
-        { id: 'eq', tex: '=', interactive: false },
-        { id: 'dy', tex: '(\\hat{y} - y)', label: 'Loss derivative ∂L/∂ŷ', meaning: 'Prediction minus target: positive means prediction is too high.', value: fmt(st.dYhat), tone: 'd' },
-        { id: 'mul', tex: '\\cdot', interactive: false },
-        { id: 'ds', tex: '\\hat{y}(1-\\hat{y})', label: 'Sigmoid derivative σ′(z₃)', meaning: 'Peaks at 0.25 when ŷ = 0.5; shrinks toward 0 near 0 or 1.', value: fmt(st.dSig3), tone: 'c' },
+        { id: 'dz3', story: 'Jump blame', tex: '\\frac{\\partial L}{\\partial z_3}', label: 'Blame passed back to both kittens', mlTerm: 'Gradient ∂L/∂z₃', meaning: 'Feeds straight into wires v₁, v₂, and hidden kittens.', value: fmt(st.dZ3), tone: 'a' },
+        { id: 'eq', story: '=', tex: '=', interactive: false },
+        { id: 'dy', story: '(guess − fish)', tex: '(\\hat{y} - y)', label: 'How far off Mochi jumped', mlTerm: 'Loss derivative ∂L/∂ŷ', meaning: 'Positive = jumped too high; negative = jumped too low!', value: fmt(st.dYhat), tone: 'd' },
+        { id: 'mul', story: '×', tex: '\\cdot', interactive: false },
+        { id: 'ds', story: 'S-curve slope', tex: '\\hat{y}(1-\\hat{y})', label: 'Steepness of the S-curve right now', mlTerm: 'Sigmoid derivative', meaning: 'Peaks at 0.25 near ŷ = 0.5; nearly 0 when stuck near 0 or 1.', value: fmt(st.dSig3), tone: 'c' },
       ],
       bwdSub: `${fmt(st.dZ3)} = (${fmt(st.dYhat)}) \\times (${fmt(st.dSig3)})`,
     }
@@ -185,21 +194,21 @@ function buildSelectionFormulas(sel: Selection, st: MicroState): { fwdTitle: str
 
   // loss
   return {
-    fwdTitle: 'Squared error loss',
+    fwdTitle: 'How badly Mochi missed the fish',
     fwd: [
-      { id: 'l', tex: 'L', label: 'Loss L', meaning: 'Single scalar score measuring how wrong the network is (lower is better).', value: st.loss.toFixed(4), tone: 'a' },
-      { id: 'eq', tex: '=', interactive: false },
-      { id: 'half', tex: '\\tfrac{1}{2}', label: 'Factor of ½', meaning: 'Cancels the 2 when differentiating the square.', tone: 'ink' },
-      { id: 'err', tex: '(\\hat{y} - y)^2', label: 'Squared error', meaning: `Difference between prediction ${fmt(st.yhat)} and target ${f2(st.target)}, squared.`, value: fmt((st.yhat - st.target) ** 2), tone: 'b' },
+      { id: 'l', story: 'Miss score', tex: 'L', label: 'Always ≥ 0; 0 = CHOMP!', mlTerm: 'Squared Error Loss L', meaning: 'Goal of training is to shrink this tiny score as close to 0 as possible.', value: st.loss.toFixed(4), tone: 'a' },
+      { id: 'eq', story: '=', tex: '=', interactive: false },
+      { id: 'half', story: '½ ×', tex: '\\tfrac{1}{2}', label: 'Tidy math shortcut', mlTerm: 'Factor ½', meaning: 'Cancels the 2 cleanly when taking the slope of a square.', tone: 'ink' },
+      { id: 'err', story: '(guess − fish)²', tex: '(\\hat{y} - y)^2', label: 'Gap squared (no minus signs!)', mlTerm: 'Squared error', meaning: `Gap between guess ${fmt(st.yhat)} and fish ${f2(st.target)}, squared.`, value: fmt((st.yhat - st.target) ** 2), tone: 'b' },
     ],
     fwdSub: `${st.loss.toFixed(4)} = \\tfrac{1}{2}(${fmt(st.yhat)} - ${f2(st.target)})^2`,
-    bwdTitle: 'Start of backpropagation',
+    bwdTitle: 'Where all the blame starts!',
     bwd: [
-      { id: 'dy', tex: '\\frac{\\partial L}{\\partial \\hat{y}}', label: 'Gradient at ŷ', meaning: 'Every gradient flows backward from here.', value: fmt(st.dYhat), tone: 'a' },
-      { id: 'eq', tex: '=', interactive: false },
-      { id: 'yhat', tex: '\\hat{y}', label: 'Prediction', meaning: 'Current network output.', value: fmt(st.yhat), tone: 'b' },
-      { id: 'minus', tex: '-', interactive: false },
-      { id: 'tgt', tex: 'y', label: 'Target', meaning: 'Ground-truth label we want to match.', value: f2(st.target), tone: 'c' },
+      { id: 'dy', story: 'First blame', tex: '\\frac{\\partial L}{\\partial \\hat{y}}', label: 'Starting spark of backpropagation', mlTerm: 'Gradient ∂L/∂ŷ', meaning: 'Every backward arrow starts right here at the missed fish!', value: fmt(st.dYhat), tone: 'a' },
+      { id: 'eq', story: '=', tex: '=', interactive: false },
+      { id: 'yhat', story: 'guess', tex: '\\hat{y}', label: 'Mochi’s jump guess', mlTerm: 'Prediction ŷ', meaning: 'What the network predicted.', value: fmt(st.yhat), tone: 'b' },
+      { id: 'minus', story: '−', tex: '-', interactive: false },
+      { id: 'tgt', story: 'fish', tex: 'y', label: 'Where the fish actually hangs', mlTerm: 'Target y', meaning: 'The true answer we want Mochi to hit.', value: f2(st.target), tone: 'c' },
     ],
     bwdSub: `${fmt(st.dYhat)} = ${fmt(st.yhat)} - ${f2(st.target)}`,
   }
@@ -292,13 +301,19 @@ export default function BackpropLab() {
   return (
     <article className="page">
       <header className="page-head">
-        <div className="eyebrow">Playground · Deep Learning Intuition</div>
+        <div className="eyebrow">Playground · How Neural Nets Learn</div>
         <h1>Backprop Microscope</h1>
         <p className="lede">
-          Zoom into a tiny 2 → 2 → 1 neural network and inspect every single multiplication in the forward pass and every
-          single chain-rule gradient flowing backward from the loss.
+          Zoom into Mochi’s tiny 2 → 2 → 1 brain as she tries to catch a dangling fish! Follow numbers flowing forward to make a
+          jump guess, then orange “blame sparks” racing backward so every wire knows how to improve.
         </p>
       </header>
+
+      <CatStoryPlayer
+        topic="backprop"
+        live={{ loss: st.loss, act }}
+        liveBadge={st.loss < 0.01 ? 'CHOMP! Caught the fish!' : `Miss score L = ${st.loss.toFixed(3)} · ${act}`}
+      />
 
       <div className="bp-layout">
         <div>
@@ -450,9 +465,9 @@ export default function BackpropLab() {
             <div style={{ marginTop: 12 }}>
               <Callout>
                 <span>
-                  <strong>Try it:</strong> switch the Scenario preset to <em>Vanishing Sigmoid</em> and inspect{' '}
-                  <code>w₁₁</code> — see how small its gradient is compared to <em>Balanced</em>. Then try <em>Dead ReLU</em>{' '}
-                  and click <code>h₁</code> to watch its local derivative freeze at <code>0.000</code>!
+                  <strong>Try it:</strong> pick <em>Vanishing Sigmoid</em> and click wire <code>w₁₁</code> — watch how tiny the
+                  blame spark gets compared to <em>Balanced</em>! Then try <em>Dead ReLU</em> and click kitten <code>h₁</code> to
+                  see its dimmer switch freeze at <code>0.000</code>.
                 </span>
               </Callout>
             </div>
@@ -472,7 +487,7 @@ export default function BackpropLab() {
             />
             <Select
               id="bp-act"
-              label="Hidden activation"
+              label="Hidden dimmer switch (activation)"
               value={act}
               options={[
                 { value: 'tanh', label: 'Tanh' },
@@ -481,13 +496,13 @@ export default function BackpropLab() {
               ]}
               onChange={(a) => setAct(a)}
             />
-            <Slider id="bp-x1" label="Input x₁" value={x1} min={-2} max={2} step={0.1} onChange={setX1} format={(v) => v.toFixed(1)} />
-            <Slider id="bp-x2" label="Input x₂" value={x2} min={-2} max={2} step={0.1} onChange={setX2} format={(v) => v.toFixed(1)} />
-            <Slider id="bp-target" label="Target y" value={target} min={0.0} max={1.0} step={0.05} onChange={setTarget} format={(v) => v.toFixed(2)} />
-            <Slider id="bp-lr" label="Learning rate (η)" value={lr} min={0.1} max={2.5} step={0.1} onChange={setLr} format={(v) => v.toFixed(1)} />
+            <Slider id="bp-x1" label="Eye clue x₁" value={x1} min={-2} max={2} step={0.1} onChange={setX1} format={(v) => v.toFixed(1)} />
+            <Slider id="bp-x2" label="Eye clue x₂" value={x2} min={-2} max={2} step={0.1} onChange={setX2} format={(v) => v.toFixed(1)} />
+            <Slider id="bp-target" label="Fish height (target y)" value={target} min={0.0} max={1.0} step={0.05} onChange={setTarget} format={(v) => v.toFixed(2)} />
+            <Slider id="bp-lr" label="Paw step size (learning rate η)" value={lr} min={0.1} max={2.5} step={0.1} onChange={setLr} format={(v) => v.toFixed(1)} />
 
             <hr className="divider" />
-            <div className="field-label"><span>Weights & biases (editable)</span></div>
+            <div className="field-label"><span>Wire knobs & shifts (editable)</span></div>
             <div className="bp-weight-grid">
               {(['w11', 'w12', 'b1', 'w21', 'w22', 'b2', 'v1', 'v2', 'b3'] as (keyof MicroParams)[]).map((k) => (
                 <label key={k} className="bp-w-cell">
@@ -508,20 +523,23 @@ export default function BackpropLab() {
             <hr className="divider" />
             <div className="stats">
               <Stat label="Step" value={stepCount} />
-              <Stat label="Loss" value={st.loss.toFixed(4)} />
-              <Stat label="ŷ" value={st.yhat.toFixed(3)} />
+              <Stat label="Miss (L)" value={st.loss.toFixed(4)} />
+              <Stat label="Guess ŷ" value={st.yhat.toFixed(3)} />
             </div>
-            <MiniChart series={[{ label: 'Loss', color: CLASS_HEX[3], values: lossHist }]} height={100} yMin={0} emptyText="Step or Auto-Train" />
+            <MiniChart series={[{ label: 'Miss score (Loss)', color: CLASS_HEX[3], values: lossHist }]} height={100} yMin={0} emptyText="Step or Auto-Train" />
           </div>
         </Panel>
       </div>
 
-      <MasteryCard
+      <StoryCheck
         path="/playground/backprop"
-        missionTitle="Watch the chain rule converge"
-        missionGoal="Use Step or Auto-Train (from any scenario) to drive the network loss below 0.01."
-        missionDone={st.loss < 0.01 && stepCount > 0}
-        missionStatus={`Current loss: ${st.loss.toFixed(4)} (goal < 0.0100)`}
+        experimentTitle="Help Mochi catch the fish!"
+        experimentPrompt="Click 1. Forward → 2. Backward → 3. Update weights a few times (or hit Auto-Train!). Click any wire or kitten box to read its Story formula!"
+        liveReaction={
+          st.loss < 0.01
+            ? `CHOMP! Mochi caught the fish in ${stepCount} tries (miss score ${st.loss.toFixed(4)})!`
+            : `After ${stepCount} jumps, Mochi’s miss score is ${st.loss.toFixed(4)} (guess ŷ = ${st.yhat.toFixed(2)}, fish = ${target.toFixed(2)}).`
+        }
       />
       <LessonNav currentPath="/playground/backprop" />
     </article>

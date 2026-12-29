@@ -1,40 +1,34 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { LEARN_ROUTES, PLAYGROUND_ROUTES } from '../routes'
 import { href } from '../lib/router'
-import { isTopicMastered, useProgress } from '../lib/progress'
-import { CheckIcon, MenuIcon } from './icons'
+import { GlossaryModal } from './GlossaryModal'
+import { MenuIcon } from './icons'
 
 export function Layout({ path, children }: { path: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
-  const progress = useProgress()
+  const [glossaryOpen, setGlossaryOpen] = useState(false)
+
   useEffect(() => setOpen(false), [path])
 
-  const allRoutes = [...LEARN_ROUTES, ...PLAYGROUND_ROUTES]
-  const masteredCount = allRoutes.filter((r) => isTopicMastered(progress, r.path)).length
-  const pct = Math.round((masteredCount / allRoutes.length) * 100)
+  useEffect(() => {
+    const onOpen = () => setGlossaryOpen(true)
+    window.addEventListener('open-glossary', onOpen)
+    return () => window.removeEventListener('open-glossary', onOpen)
+  }, [])
 
-  const link = (to: string, label: string, num?: string) => {
-    const mastered = isTopicMastered(progress, to)
-    return (
-      <li key={to}>
-        <a
-          href={href(to)}
-          className={`nav-link ${path === to ? 'active' : ''} ${mastered ? 'mastered' : ''}`}
-          aria-current={path === to ? 'page' : undefined}
-        >
-          <span className="nav-dot" />
-          <span>{label}</span>
-          {mastered ? (
-            <span className="nav-check" aria-label="Mastered">
-              <CheckIcon size={12} />
-            </span>
-          ) : (
-            num && <span className="nav-num">{num}</span>
-          )}
-        </a>
-      </li>
-    )
-  }
+  const link = (to: string, label: string, num?: string) => (
+    <li key={to}>
+      <a
+        href={href(to)}
+        className={`nav-link ${path === to ? 'active' : ''}`}
+        aria-current={path === to ? 'page' : undefined}
+      >
+        <span className="nav-dot" />
+        <span>{label}</span>
+        {num && <span className="nav-num">{num}</span>}
+      </a>
+    </li>
+  )
 
   return (
     <div className="app">
@@ -51,7 +45,7 @@ export function Layout({ path, children }: { path: string; children: ReactNode }
           <img src="./favicon.svg" alt="" />
           <span>
             <div className="brand-name">ML Playground</div>
-            <div className="brand-sub">Learn by tinkering</div>
+            <div className="brand-sub">Learn with Mochi the Cat</div>
           </span>
         </a>
 
@@ -68,20 +62,21 @@ export function Layout({ path, children }: { path: string; children: ReactNode }
         </div>
 
         <div className="sidebar-foot">
-          <div className="sidebar-progress">
-            <div className="sidebar-progress-top">
-              <span>Mastery</span>
-              <span className="mono">{masteredCount} / {allRoutes.length}</span>
-            </div>
-            <div className="sidebar-progress-track">
-              <div className="sidebar-progress-fill" style={{ width: `${pct}%` }} />
-            </div>
-          </div>
-          <div>Runs in your browser — no installs.</div>
+          <button
+            type="button"
+            id="sidebar-glossary-btn"
+            className="btn btn-sm"
+            style={{ width: '100%', background: 'var(--sidebar-2)', color: 'var(--on-dark)', borderColor: 'hsl(210 18% 30%)' }}
+            onClick={() => setGlossaryOpen(true)}
+          >
+            📖 Plain-English Word Guide
+          </button>
+          <div>No scores, no pressure — just explore & play!</div>
         </div>
       </nav>
 
       <main className="main">{children}</main>
+      <GlossaryModal open={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Formula } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Panel, Select, Stat } from '../../components/ui'
 import { EraserIcon, PauseIcon, PlayIcon, ResetIcon, ShuffleIcon } from '../../components/icons'
@@ -315,13 +316,19 @@ export default function DigitsLab() {
   return (
     <article className="page">
       <header className="page-head">
-        <div className="eyebrow">Playground · Images</div>
+        <div className="eyebrow">Playground · Vision</div>
         <h1>MNIST Digit Recognizer</h1>
         <p className="lede">
-          Draw a handwritten digit or test real MNIST samples against a neural network running completely inside your browser —
-          using either pre-trained weights (~93% test acc.) or one you train live from scratch.
+          Draw any number from 0 to 9 and watch Mochi’s brain read it right inside your browser! Her 784 pixel eyes wake up
+          pattern-spotting neurons and vote on the winner.
         </p>
       </header>
+
+      <CatStoryPlayer
+        topic="digits"
+        live={{ digit: hasInput ? topDigit : '7' }}
+        liveBadge={hasInput ? `Mochi thinks you drew: ${topDigit} (${(probs[topDigit] * 100).toFixed(0)}%)` : 'Draw 0–9 below!'}
+      />
 
       {loadErr && (
         <Callout>
@@ -499,46 +506,50 @@ export default function DigitsLab() {
       </div>
 
       <div className="theory">
-        <Panel title="How it works">
+        <Panel title="How it works (in plain English)">
           <p>
-            Every 28×28 grayscale image is flattened into a <strong>784-element vector</strong> of pixel brightness values
-            between 0 and 1. A dense hidden layer transforms those pixels into abstract features, and a 10-neuron output layer
-            scores each digit 0–9.
+            Every 28×28 black-and-white doodle turns into a line of <strong>784 brightness numbers</strong> (0 = dark, 1 = bright
+            ink). The hidden kittens look for clues like top bars, curves, and loops, then pass votes to 10 output neurons — one
+            for each digit 0 through 9!
           </p>
           <p>
-            When you draw on the pad, our preprocessor crops your stroke, scales it to fit <code>20×20</code>, and centers it by{' '}
-            <strong>center of mass</strong> inside <code>28×28</code> (visible next to the prediction) — matching how the real
-            MNIST digits were centered.
+            When you draw on the pad, Mochi neatly crops your number, shrinks it to fit <code>20×20</code>, and slides it to the
+            exact middle of a <code>28×28</code> box (shown next to the big prediction), just like the real MNIST dataset.
           </p>
           <Callout>
             <span>
-              <strong>Try it:</strong> click <code>Random init</code>, then <code>Train from here</code>. Watch test accuracy
-              rocket from ~10% (random guessing) past 90% in just a few epochs while the weight templates sharpen!
+              <strong>Try it:</strong> hit <code>Random init</code>, then <code>Train from here</code>! Watch accuracy jump from
+              ~10% (pure guessing) past 90% in seconds while those 16 noisy weight tiles sharpen into real stroke templates!
             </span>
           </Callout>
         </Panel>
-        <Panel title="The math">
+        <Panel title="Formula Decoder (Story → Math)">
           <InteractiveFormula
-            title="Live Softmax confidence"
+            title="How 10 digit scores become fair % votes"
             tokens={[
-              { id: 'pk', tex: '\\hat{p}_k', label: `Top digit (${hasInput ? topDigit : '—'}) probability`, meaning: 'Confidence assigned to the winning digit class 0–9.', value: hasInput ? `${(probs[topDigit] * 100).toFixed(1)}%` : '—', tone: 'c' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 'num', tex: 'e^{z_k}', label: 'Exponentiated score', meaning: 'Turns raw logit z_k strictly positive and amplifies the winner.', tone: 'b' },
-              { id: 'div', tex: '/', interactive: false },
-              { id: 'den', tex: '\\sum_{j=0}^{9} e^{z_j}', label: 'Sum across all 10 digits', meaning: 'Dividing guarantees all 10 output bars add up to exactly 100%.', value: 'sum = 1.00', tone: 'a' },
+              { id: 'pk', story: 'Winner % chance', tex: '\\hat{p}_k', label: `Mochi’s confidence in digit ${hasInput ? topDigit : '—'}`, mlTerm: 'Softmax probability p̂ₖ', meaning: 'All 10 bars add up to exactly 100%!', value: hasInput ? `${(probs[topDigit] * 100).toFixed(1)}%` : '—', tone: 'c' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 'num', story: 'boost(digit score)', tex: 'e^{z_k}', label: 'Makes every raw score positive & boosts winners', mlTerm: 'Exponentiated logit eᶻ', meaning: 'Even negative raw scores turn positive, and higher scores stand out sharply.', tone: 'b' },
+              { id: 'div', story: '÷', tex: '/', interactive: false },
+              { id: 'den', story: 'all 10 boosted scores', tex: '\\sum_{j=0}^{9} e^{z_j}', label: 'Sum across digits 0 to 9', mlTerm: 'Softmax normalizer', meaning: 'Dividing guarantees all 10 probabilities sum cleanly to 1.00 (100%)!', value: 'sum = 100%', tone: 'a' },
             ]}
             substitutedTex={hasInput ? `\\hat{p}_{${topDigit}} = ${(probs[topDigit] ?? 0).toFixed(3)}, \\qquad -\\log \\hat{p}_{${topDigit}} = ${(-Math.log(Math.max(1e-6, probs[topDigit] || 0))).toFixed(3)}` : undefined}
           />
-          <Formula tex={'L = -\\log \\hat{p}_y'} caption="Cross-entropy loss rewards high probability on the true digit y." />
+          <Formula tex={'L = -\\log \\hat{p}_y'} caption="Oops! score: huge penalty if Mochi gives low % to the true digit." />
         </Panel>
       </div>
 
-      <MasteryCard
+      <StoryCheck
         path="/playground/digits"
-        missionTitle="Draw or train your own recognizer"
-        missionGoal="Draw a digit on the black pad OR train at least 1 live epoch from Random init."
-        missionDone={hasDrawn || epoch >= 1}
-        missionStatus={`Drew digit: ${hasDrawn ? '✓' : 'no'} · Live epochs: ${epoch}`}
+        experimentTitle="Draw a tricky digit or watch Mochi learn!"
+        experimentPrompt="Draw a messy 3, 5, or 8 on the black pad and watch how her centered 28×28 view shifts. Then press Random init → Train from here to watch her brain learn live!"
+        liveReaction={
+          hasDrawn
+            ? `Mochi reads your drawing as “${topDigit}” with ${(probs[topDigit] * 100).toFixed(0)}% confidence!`
+            : epoch > 0
+              ? `Live training epoch ${epoch} · Test accuracy: ${testAcc !== null ? (testAcc * 100).toFixed(1) : '—'}%!`
+              : 'Draw a digit 0–9 or tap any real MNIST thumbnail above!'
+        }
       />
       <LessonNav currentPath="/playground/digits" />
     </article>

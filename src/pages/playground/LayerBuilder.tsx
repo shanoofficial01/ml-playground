@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { Callout, Panel, Segmented, Select, Stat, Toggle } from '../../components/ui'
 import { CheckIcon, CopyIcon, DownloadIcon, GripIcon, TrashIcon } from '../../components/icons'
 import { generateKeras, generatePyTorch } from '../../lib/builder/codegen'
@@ -237,13 +238,19 @@ export default function LayerBuilder() {
   return (
     <article className="page">
       <header className="page-head">
-        <div className="eyebrow">Playground · Architecture</div>
+        <div className="eyebrow">Playground · LEGO Brain</div>
         <h1>Layer Builder</h1>
         <p className="lede">
-          Drag and drop layers to assemble a neural network, inspect every tensor shape and parameter count live, catch wiring
-          mistakes immediately, and export runnable PyTorch or Keras code.
+          Snap neural network bricks together like LEGOs! Mochi checks every box size live so pieces click smoothly together,
+          counts every learnable knob, and writes real PyTorch or Keras code for you.
         </p>
       </header>
+
+      <CatStoryPlayer
+        topic="builder"
+        live={{ hasErrors: report.hasErrors, count: layers.length }}
+        liveBadge={report.hasErrors ? 'Oops! A brick size doesn’t fit' : `${layers.length} bricks snapped cleanly!`}
+      />
 
       <div className="builder-topbar">
         <div className="control-row">
@@ -614,14 +621,14 @@ export default function LayerBuilder() {
                     const hOut = Math.floor((hIn + 2 * pad - ker) / str) + 1
                     return (
                       <InteractiveFormula
-                        title="Spatial size"
+                        title="Output picture height"
                         tokens={[
-                          { id: 'ho', tex: 'H_{\\text{out}}', label: 'Output height', meaning: 'Spatial height leaving this layer.', value: String(hOut), tone: 'c' },
-                          { id: 'eq', tex: '=', interactive: false },
-                          { id: 'h', tex: 'H', label: 'Input height', meaning: 'Incoming feature-map height.', value: String(hIn), tone: 'b' },
-                          { id: 'p', tex: '+2p', label: 'Padding (p)', meaning: 'Zero-border added to each side.', value: String(pad), tone: 'a' },
-                          { id: 'kk', tex: '-k', label: 'Kernel (k)', meaning: 'Filter window size.', value: String(ker), tone: 'd' },
-                          { id: 'ss', tex: '\\div s + 1', label: 'Floor divide by stride (s)', meaning: 'Takes ⌊(H + 2p − k) / s⌋ + 1.', value: `s=${str}`, tone: 'ink' },
+                          { id: 'ho', story: 'New height', tex: 'H_{\\text{out}}', label: 'Height leaving this brick', mlTerm: 'Output height Hₒᵤₜ', meaning: 'How tall the picture map is after the lens slides across.', value: String(hOut), tone: 'c' },
+                          { id: 'eq', story: '=', tex: '=', interactive: false },
+                          { id: 'h', story: 'Old height', tex: 'H', label: 'Incoming picture height', mlTerm: 'Input height H', meaning: 'Height entering this brick.', value: String(hIn), tone: 'b' },
+                          { id: 'p', story: '+ border', tex: '+2p', label: 'Extra blank rim on both sides', mlTerm: 'Padding (p)', meaning: 'Adding padding stops the picture from shrinking too fast!', value: String(pad), tone: 'a' },
+                          { id: 'kk', story: '− lens', tex: '-k', label: 'Size of the sliding lens', mlTerm: 'Kernel size (k)', meaning: 'Bigger lens grabs a wider patch each glance.', value: String(ker), tone: 'd' },
+                          { id: 'ss', story: '÷ jump + 1', tex: '\\div s + 1', label: 'Steps the lens jumps each move', mlTerm: 'Stride (s)', meaning: 'Takes floor((H + 2p − k) / s) + 1.', value: `s = ${str}`, tone: 'ink' },
                         ]}
                         substitutedTex={`\\left\\lfloor \\frac{${hIn} + 2(${pad}) - ${ker}}{${str}} \\right\\rfloor + 1 = ${hOut}`}
                         defaultShowLive
@@ -635,14 +642,14 @@ export default function LayerBuilder() {
                     const hasB = selectedLayer.params.bias !== false
                     return (
                       <InteractiveFormula
-                        title="Live parameter count"
+                        title="How many knobs live in this brick"
                         tokens={[
-                          { id: 'P', tex: 'P', label: 'Trainable params', meaning: 'Total scalars learned in this Linear layer.', value: String(selectedInf.params), tone: 'c' },
-                          { id: 'eq', tex: '=', interactive: false },
-                          { id: 'fin', tex: 'F_{\\text{in}}', label: 'in_features', meaning: 'Auto-inferred from previous layer.', value: String(fIn), tone: 'b' },
-                          { id: 'mul', tex: '\\times', interactive: false },
-                          { id: 'fout', tex: 'F_{\\text{out}}', label: 'out_features', meaning: 'Neurons in this layer.', value: String(fOut), tone: 'a' },
-                          ...(hasB ? [{ id: 'plus', tex: '+ F_{\\text{out}}', label: 'Bias vector', meaning: 'One learnable offset per output neuron.', value: String(fOut), tone: 'd' as const }] : []),
+                          { id: 'P', story: 'Total knobs', tex: 'P', label: 'Numbers this brick learns during training', mlTerm: 'Trainable parameters', meaning: 'More knobs = smarter brick, but slower & more memory!', value: String(selectedInf.params), tone: 'c' },
+                          { id: 'eq', story: '=', tex: '=', interactive: false },
+                          { id: 'fin', story: 'Wires in', tex: 'F_{\\text{in}}', label: 'Auto-matched to previous brick', mlTerm: 'in_features', meaning: 'Every input wire connects to every output kitten.', value: String(fIn), tone: 'b' },
+                          { id: 'mul', story: '×', tex: '\\times', interactive: false },
+                          { id: 'fout', story: 'Kittens out', tex: 'F_{\\text{out}}', label: 'Neurons inside this brick', mlTerm: 'out_features', meaning: 'How many scores this brick sends out.', value: String(fOut), tone: 'a' },
+                          ...(hasB ? [{ id: 'plus', story: '+ shifts', tex: '+ F_{\\text{out}}', label: 'One baseline shift per kitten', mlTerm: 'Bias vector', meaning: 'Lets each neuron fire earlier or later!', value: String(fOut), tone: 'd' as const }] : []),
                         ]}
                         substitutedTex={`${fIn} \\times ${fOut}${hasB ? ` + ${fOut}` : ''} = ${selectedInf.params}`}
                         defaultShowLive
@@ -652,8 +659,8 @@ export default function LayerBuilder() {
                   if (LAYER_META[k].formula) {
                     return (
                       <InteractiveFormula
-                        title={`${k} formula`}
-                        tokens={[{ id: 'f', tex: LAYER_META[k].formula!, label: k, meaning: LAYER_META[k].summary, tone: 'b' }]}
+                        title={`${k} rule`}
+                        tokens={[{ id: 'f', story: `${k} brick`, tex: LAYER_META[k].formula!, label: k, mlTerm: k, meaning: LAYER_META[k].summary, tone: 'b' }]}
                       />
                     )
                   }
@@ -694,7 +701,7 @@ export default function LayerBuilder() {
           {report.hasErrors && (
             <div style={{ marginBottom: 10 }}>
               <Callout>
-                <span><strong>Fix shape errors first:</strong> download is paused until every layer receives a compatible tensor shape.</span>
+                <span><strong>Fix shape errors first:</strong> download pauses until every brick’s output size matches the next brick!</span>
               </Callout>
             </div>
           )}
@@ -702,12 +709,15 @@ export default function LayerBuilder() {
         </Panel>
       </div>
 
-      <MasteryCard
+      <StoryCheck
         path="/playground/builder"
-        missionTitle="Design a valid architecture"
-        missionGoal="Assemble (or customize) a network with at least 4 layers and 0 shape errors."
-        missionDone={layers.length >= 4 && !report.hasErrors}
-        missionStatus={`${layers.length} layers · ${report.hasErrors ? 'Has shape errors' : 'All shapes valid ✓'}`}
+        experimentTitle="Break a brick connection — then fix it!"
+        experimentPrompt="Try dragging a Linear brick right after a Conv2d brick without Flatten — watch Mochi flag the shape mismatch! Slip Flatten in between to make everything click."
+        liveReaction={
+          report.hasErrors
+            ? `Oops! At least one brick size doesn’t fit yet — check the red warning card in the stack.`
+            : `All ${layers.length} bricks fit snugly (${formatParams(report.totalParams)} learnable knobs) — ready to export!`
+        }
       />
       <LessonNav currentPath="/playground/builder" />
     </article>

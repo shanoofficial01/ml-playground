@@ -3,7 +3,8 @@ import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D, strokeLine } from '../../components/Plot2D'
 import { Formula } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { MiniBarChart } from '../../components/MiniChart'
 import { Callout, Legend, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon } from '../../components/icons'
@@ -129,7 +130,14 @@ export default function PCA() {
   return (
     <LessonLayout
       title="Principal Component Analysis (PCA)"
-      lede="Rotate the coordinate axes to line up with the directions of greatest spread — then drop the weaker axis to compress data with minimal loss."
+      lede="Mochi shines a flashlight on a 2-D cloud of yarn balls to find the angle where their 1-D shadows stretch widest — squashing two columns into one while losing as little info as possible!"
+      story={
+        <CatStoryPlayer
+          topic="pca"
+          live={{ projT, explained1: pca.explained1 }}
+          liveBadge={`Shadow keeps ${(pca.explained1 * 100).toFixed(0)}% · Flattened ${Math.round(projT * 100)}%`}
+        />
+      }
       visual={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Plot2D
@@ -327,35 +335,35 @@ export default function PCA() {
       how={
         <>
           <p>
-            PCA finds perpendicular axes ordered by how much the data varies along them. <strong>PC1</strong> points along
-            the single line that both captures the largest variance and minimizes the squared length of the orange perpendicular
-            drop-lines (reconstruction error).
+            Imagine holding a flashlight above a messy 2-D rug of yarn balls and projecting their shadows onto a single stick.
+            <strong> PC1</strong> (the teal arrow) is the stick direction that makes the shadows spread out the <em>widest</em> —
+            which automatically makes the orange drop-lines (errors from flattening) as short as possible!
           </p>
           <p>
-            When features use different units or scales (say height in cm vs. weight in kg), the larger-scale axis dominates
-            PCA unless you <strong>standardize</strong> each column to unit variance first.
+            Watch out for units! If X is measured in huge centimeters and Y is tiny meters, X will hog PC1 purely because its
+            numbers are bigger. Turning on <strong>Standardize features first</strong> puts both rulers on the same scale first.
           </p>
           <Callout>
             <span>
               <strong>Try it:</strong> set <em>Spread X</em> to <code>3.0</code>, <em>Spread Y</em> to <code>0.5</code>, and{' '}
-              <em>Rotation</em> to <code>0°</code>. Then toggle <em>Standardize features first</em> and watch PC1 jump toward
-              45° because both axes now have equal variance!
+              <em>Rotation</em> to <code>0°</code>. Then flip <em>Standardize features first</em> — watch PC1 swing toward 45°
+              because both directions suddenly count equally!
             </span>
           </Callout>
         </>
       }
       math={
         <>
-          <p>Sample covariance matrix of centered data:</p>
-          <Formula tex={`\\Sigma = \\begin{bmatrix} ${pca.cov[0][0].toFixed(2)} & ${pca.cov[0][1].toFixed(2)} \\\\ ${pca.cov[1][0].toFixed(2)} & ${pca.cov[1][1].toFixed(2)} \\end{bmatrix}`} />
+          <p>How much X and Y move together (bigger diagonal = wider spread):</p>
+          <Formula tex={`\\Sigma = \\begin{bmatrix} ${pca.cov[0][0].toFixed(2)} & ${pca.cov[0][1].toFixed(2)} \\\\ ${pca.cov[1][0].toFixed(2)} & ${pca.cov[1][1].toFixed(2)} \\end{bmatrix}`} caption="Covariance matrix — tells Mochi which way the cloud leans!" />
           <InteractiveFormula
-            title="Explained variance ratio of PC1"
+            title="How much of the story survives in 1-D"
             tokens={[
-              { id: 'exp', tex: '\\text{var}_1', label: 'Variance kept by PC1', meaning: 'Fraction of total spread captured when collapsing from 2-D to 1-D.', value: `${(pca.explained1 * 100).toFixed(1)}%`, tone: 'c' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 'l1', tex: '\\lambda_1', label: 'Top eigenvalue λ₁', meaning: 'Variance along principal axis PC1 (teal arrow).', value: pca.lambda1.toFixed(2), tone: 'b' },
-              { id: 'div', tex: '/', interactive: false },
-              { id: 'tot', tex: '(\\lambda_1 + \\lambda_2)', label: 'Total variance', meaning: `Sum of variances along PC1 + PC2 (λ₂ = ${pca.lambda2.toFixed(2)}, recon. MSE if dropped).`, value: (pca.lambda1 + pca.lambda2).toFixed(2), tone: 'a' },
+              { id: 'exp', story: 'Story kept', tex: '\\text{var}_1', label: 'Fraction of info saved by PC1', mlTerm: 'Explained variance ratio', meaning: 'If this is 90%, squashing to 1 line keeps 90% of the shape!', value: `${(pca.explained1 * 100).toFixed(1)}%`, tone: 'c' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 'l1', story: 'PC1 shadow spread', tex: '\\lambda_1', label: 'Spread along the main teal arrow', mlTerm: 'Top eigenvalue λ₁', meaning: 'Bigger λ₁ means the flashlight found an awesome wide shadow.', value: pca.lambda1.toFixed(2), tone: 'b' },
+              { id: 'div', story: '÷', tex: '/', interactive: false },
+              { id: 'tot', story: '(PC1 + PC2 spread)', tex: '(\\lambda_1 + \\lambda_2)', label: 'Total spread in both directions', mlTerm: 'Total variance (trace)', meaning: `λ₂ = ${pca.lambda2.toFixed(2)} is the tiny leftover spread we drop when collapsing!`, value: (pca.lambda1 + pca.lambda2).toFixed(2), tone: 'a' },
             ]}
             substitutedTex={`${(pca.explained1 * 100).toFixed(1)}\\% = \\frac{${pca.lambda1.toFixed(2)}}{${pca.lambda1.toFixed(2)} + ${pca.lambda2.toFixed(2)}}`}
           />
@@ -363,12 +371,15 @@ export default function PCA() {
       }
       footer={
         <>
-          <MasteryCard
+          <StoryCheck
             path="/learn/pca"
-            missionTitle="Compress 2-D down to 1-D"
-            missionGoal="Click “Project onto PC1” (or drag the collapse slider ≥ 95%) to flatten the cloud onto its principal axis."
-            missionDone={projT >= 0.95}
-            missionStatus={`Collapse onto PC1: ${Math.round(projT * 100)}% (goal ≥ 95%)`}
+            experimentTitle="Squash 2-D down to a 1-D shadow!"
+            experimentPrompt="Hit Project onto PC1 (or slide Collapse onto PC1 to 100%). Notice how orange drop-lines show exactly what tiny info gets lost!"
+            liveReaction={
+              projT >= 0.95
+                ? `Squashed onto PC1! You kept ${(pca.explained1 * 100).toFixed(1)}% of the yarn-ball story in just one line.`
+                : `Right now PC1 holds ${(pca.explained1 * 100).toFixed(1)}% of total spread. Drag Collapse onto PC1 to flatten!`
+            }
           />
           <LessonNav currentPath="/learn/pca" />
         </>

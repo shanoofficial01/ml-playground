@@ -3,7 +3,8 @@ import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D, strokePath } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Segmented, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
@@ -184,7 +185,14 @@ export default function LinearRegression() {
   return (
     <LessonLayout
       title="Linear & Polynomial Regression"
-      lede="Fit a straight line — or a flexible polynomial curve — by minimizing squared vertical error. Even high-degree curves are still linear in their weights."
+      lede="Suppose Mochi counts how many fish treats she eats and how long she naps. Draw the best line (or curve) so the orange 'oops!' gaps are as tiny as possible!"
+      story={
+        <CatStoryPlayer
+          topic="linear-regression"
+          live={{ degree, r2: stats.r2 }}
+          liveBadge={degree >= 6 ? `Degree ${degree}: wiggly!` : `Curve bend = ${degree}`}
+        />
+      }
       visual={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Plot2D
@@ -422,32 +430,31 @@ export default function LinearRegression() {
       math={
         <>
           <InteractiveFormula
-            title="Ridge objective (MSE + L2 penalty)"
+            title="The score we try to make as small as possible"
             tokens={[
-              { id: 'j', tex: 'J(\\mathbf{w})', label: 'Total objective', meaning: 'Combined data error plus complexity penalty minimized by the solver.', value: (stats.mse + (lambda / Math.max(1, points.length)) * activeWeights.slice(1).reduce((s, w) => s + w * w, 0)).toFixed(3), tone: 'a' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 'mse', tex: '\\text{MSE}', label: 'Mean squared error', meaning: 'Average squared vertical residual across all points.', value: stats.mse.toFixed(3), tone: 'b' },
-              { id: 'plus', tex: '+', interactive: false },
-              { id: 'lam', tex: '\\frac{\\lambda}{n}', label: 'Regularization strength', meaning: `Higher λ = ${lambda.toFixed(2)} shrinks polynomial weights harder to prevent wiggles.`, value: (lambda / Math.max(1, points.length)).toFixed(3), tone: 'c' },
-              { id: 'w2', tex: '\\sum_{j=1}^{d} w_j^2', label: 'Squared weights (no w₀)', meaning: `Current degree d = ${degree}. Intercept w₀ = ${activeWeights[0]?.toFixed(2) ?? '0'} is never penalized.`, value: activeWeights.slice(1).reduce((s, w) => s + w * w, 0).toFixed(2), tone: 'd' },
+              { id: 'j', story: 'Total oops score', tex: 'J(\\mathbf{w})', label: 'What the computer minimizes', mlTerm: 'Ridge objective (J)', meaning: 'Big oops gaps plus a penalty for making the line too wavy.', value: (stats.mse + (lambda / Math.max(1, points.length)) * activeWeights.slice(1).reduce((s, w) => s + w * w, 0)).toFixed(3), tone: 'a' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 'mse', story: 'Average oops²', tex: '\\text{MSE}', label: 'Squared vertical gaps', mlTerm: 'Mean Squared Error', meaning: 'Measure every orange gap, square it (so negatives don’t cancel), then average them.', value: stats.mse.toFixed(3), tone: 'b' },
+              { id: 'plus', story: '+', tex: '+', interactive: false },
+              { id: 'lam', story: 'Calm-down leash', tex: '\\frac{\\lambda}{n}', label: 'Wiggle control slider', mlTerm: 'L2 Penalty (λ / n)', meaning: `Higher λ = ${lambda.toFixed(2)} gently pulls steep weights back toward calm smooth lines.`, value: (lambda / Math.max(1, points.length)).toFixed(3), tone: 'c' },
+              { id: 'w2', story: 'How steep the curve is', tex: '\\sum_{j=1}^{d} w_j^2', label: 'Size of all curve weights', mlTerm: 'Squared weights (‖w‖²)', meaning: `Using degree ${degree}. We leave the base height w₀ = ${activeWeights[0]?.toFixed(2) ?? '0'} free so the line can sit anywhere.`, value: activeWeights.slice(1).reduce((s, w) => s + w * w, 0).toFixed(2), tone: 'd' },
             ]}
             substitutedTex={`J = ${stats.mse.toFixed(3)} + \\frac{${lambda.toFixed(2)}}{${points.length}} \\cdot ${activeWeights.slice(1).reduce((s, w) => s + w * w, 0).toFixed(2)}`}
           />
-          <p>Closed-form normal equation (exact solution in one shot):</p>
-          <Formula tex={'\\mathbf{w}^* = (X^\\top X + \\lambda I\')^{-1} X^\\top \\mathbf{y}'} />
-          <p className="muted">
-            Current fit: <M>{`\\hat{y}(0) = ${activeWeights[0]?.toFixed(2) ?? '0'},\\; R^2 = ${stats.r2.toFixed(3)}`}</M>
-          </p>
+          <Formula tex={'\\mathbf{w}^* = (X^\\top X + \\lambda I\')^{-1} X^\\top \\mathbf{y}'} caption="Shortcut formula that finds the exact best curve in one shot!" />
         </>
       }
       footer={
         <>
-          <MasteryCard
+          <StoryCheck
             path="/learn/linear-regression"
-            missionTitle="Fit a curved trend"
-            missionGoal="Raise polynomial degree ≥ 2 and tune your curve until R² reaches at least 0.75."
-            missionDone={degree >= 2 && stats.r2 >= 0.75}
-            missionStatus={`Degree ${degree} · R² = ${stats.r2.toFixed(3)} (goal ≥ 0.75)`}
+            experimentTitle="Make Mochi dizzy with overfitting — then fix it!"
+            experimentPrompt="Set Points to 12 and drag Polynomial degree up to 9. Notice the wild rollercoaster between dots! Then slowly raise L2 Ridge penalty λ to calm it back down."
+            liveReaction={
+              degree >= 7 && lambda < 0.05
+                ? `Whoa! Degree ${degree} with no leash — Mochi is getting dizzy from all those wild wiggles!`
+                : `Fit quality R² = ${stats.r2.toFixed(2)} (1.00 = perfect guess, 0.00 = just guessing average).`
+            }
           />
           <LessonNav currentPath="/learn/linear-regression" />
         </>

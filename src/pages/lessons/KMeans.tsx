@@ -3,7 +3,8 @@ import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { MiniBarChart, MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Segmented, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
@@ -225,7 +226,14 @@ export default function KMeans() {
   return (
     <LessonLayout
       title="K-Means Clustering"
-      lede="No labels required: K-Means discovers natural groups by alternating between assigning points to the nearest centroid and sliding each centroid to the middle of its group."
+      lede="No labels at all! Mochi drops k cozy baskets on a messy rug, rolls each yarn ball into the nearest basket, and slides every basket to the middle of its toys."
+      story={
+        <CatStoryPlayer
+          topic="kmeans"
+          live={{ k, phase }}
+          liveBadge={`${k} baskets · ${phase === 'converged' ? 'Settled!' : `Next: ${phase}`}`}
+        />
+      }
       visual={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Plot2D
@@ -431,28 +439,30 @@ export default function KMeans() {
       math={
         <>
           <InteractiveFormula
-            title="Within-cluster inertia (WCSS)"
+            title="How messy the living room still is"
             tokens={[
-              { id: 'j', tex: 'J', label: 'Inertia (WCSS)', meaning: 'Total squared distance from every point to its assigned centroid.', value: currentInertia !== null ? currentInertia.toFixed(1) : 'step to compute', tone: 'a' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 'sumk', tex: '\\sum_{c=1}^{k}', label: `Clusters (k=${k})`, meaning: 'Sums across all k clusters.', value: `k = ${k}`, tone: 'c' },
-              { id: 'sump', tex: '\\sum_{\\mathbf{x}_i \\in S_c}', label: `Points in cluster (${points.length} total)`, meaning: 'Each point belongs strictly to its nearest centroid.', value: `iter ${iter}`, tone: 'b' },
-              { id: 'd2', tex: '\\|\\mathbf{x}_i - \\boldsymbol{\\mu}_c\\|^2', label: 'Squared distance to centroid μc', meaning: 'Updating μc to the cluster mean minimizes this sum exactly.', value: phase, tone: 'd' },
+              { id: 'j', story: 'Room messiness', tex: 'J', label: 'Total squared gap to baskets', mlTerm: 'Inertia (WCSS)', meaning: 'Lower means every yarn ball sits snug and close to its basket!', value: currentInertia !== null ? currentInertia.toFixed(1) : 'click Assign', tone: 'a' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 'sumk', story: `All ${k} baskets`, tex: '\\sum_{c=1}^{k}', label: 'Every basket on the rug', mlTerm: 'Sum over k clusters', meaning: 'Adds up messiness across all k baskets.', value: `k = ${k}`, tone: 'c' },
+              { id: 'sump', story: 'toys in basket', tex: '\\sum_{\\mathbf{x}_i \\in S_c}', label: 'Points assigned to basket c', mlTerm: 'Cluster members Sᶜ', meaning: 'Each toy belongs strictly to whichever basket is closest.', value: `turn ${iter}`, tone: 'b' },
+              { id: 'd2', story: '(toy − basket)²', tex: '\\|\\mathbf{x}_i - \\boldsymbol{\\mu}_c\\|^2', label: 'Distance squared to center μc', mlTerm: 'Squared distance to centroid', meaning: 'Moving the basket to the exact average shrinks this sum every turn!', value: phase, tone: 'd' },
             ]}
-            substitutedTex={currentInertia !== null ? `J(k=${k},\\, \\text{iter}=${iter}) = ${currentInertia.toFixed(1)}` : undefined}
+            substitutedTex={currentInertia !== null ? `\\text{WCSS}(k=${k},\\, \\text{turn}=${iter}) = ${currentInertia.toFixed(1)}` : undefined}
           />
-          <p>Centroid update step:</p>
-          <Formula tex={'\\boldsymbol{\\mu}_c \\leftarrow \\frac{1}{|S_c|} \\sum_{\\mathbf{x}_i \\in S_c} \\mathbf{x}_i'} />
+          <Formula tex={'\\boldsymbol{\\mu}_c \\leftarrow \\frac{1}{|S_c|} \\sum_{\\mathbf{x}_i \\in S_c} \\mathbf{x}_i'} caption="Move each basket to the exact average spot of its toys!" />
         </>
       }
       footer={
         <>
-          <MasteryCard
+          <StoryCheck
             path="/learn/kmeans"
-            missionTitle="Run K-Means to convergence"
-            missionGoal="Step through Assign → Update (or hit Play) until centroids stop moving and phase reads Done."
-            missionDone={phase === 'converged'}
-            missionStatus={`Iteration ${iter} · Phase: ${phase}`}
+            experimentTitle="Spot the 'elbow' bend!"
+            experimentPrompt="Compare the Elbow bar chart underneath the rug with True blobs = 4. Watch messiness plummet from k=1 to k=4, then barely budge afterward!"
+            liveReaction={
+              phase === 'converged'
+                ? `Settled after ${iter} turns! Every basket sits snugly in the middle of its yarn balls.`
+                : `Click Step: ${phase === 'assign' ? 'Assign (roll toys in)' : 'Update (slide baskets)'} to watch one move!`
+            }
           />
           <LessonNav currentPath="/learn/kmeans" />
         </>

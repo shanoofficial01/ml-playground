@@ -3,7 +3,8 @@ import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { Callout, Legend, Panel, Segmented, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { ShuffleIcon } from '../../components/icons'
 import { CLASS_HEX, INK, classTint, mix, type RGB } from '../../lib/colors'
@@ -23,7 +24,6 @@ export default function NaiveBayes() {
   const [noise, setNoise] = useState(0.28)
   const [seed, setSeed] = useState(14)
   const [mode, setMode] = useState<'nb' | 'qda'>('nb')
-  const [comparedQda, setComparedQda] = useState(false)
   const [showEllipses, setShowEllipses] = useState(true)
   const [probe, setProbe] = useState<{ x: number; y: number }>({ x: 0.4, y: 0.3 })
 
@@ -51,7 +51,14 @@ export default function NaiveBayes() {
   return (
     <LessonLayout
       title="Naive Bayes"
-      lede="Model each class as a bell curve, assume features are independent, and apply Bayes’ rule to ask: which class most likely generated this point?"
+      lede="Detective Mochi peeks inside a mystery snack bag! She combines starting odds with simple smell & crinkle clues (pretending each clue is independent) to guess which class wins."
+      story={
+        <CatStoryPlayer
+          topic="naive-bayes"
+          live={{ mode }}
+          liveBadge={mode === 'nb' ? 'Clues separate (straight oval)' : 'Clues linked (tilted QDA oval)'}
+        />
+      }
       visual={
         <>
           <Plot2D
@@ -145,7 +152,7 @@ export default function NaiveBayes() {
               { value: 'nb', label: 'Naive Bayes' },
               { value: 'qda', label: 'Full Cov (QDA)' },
             ]}
-            onChange={(m) => { setMode(m); if (m === 'qda') setComparedQda(true) }}
+            onChange={(m) => setMode(m)}
           />
           <Toggle id="nb-ellipses" label="Show 1σ & 2σ ellipses" checked={showEllipses} onChange={setShowEllipses} />
           <div className="control-row">
@@ -164,18 +171,18 @@ export default function NaiveBayes() {
       how={
         <>
           <p>
-            Gaussian Naive Bayes summarizes every class by a mean and two separate variances (one along x, one along y). Because
-            it assumes x and y are independent given the class, its bell-curve ellipses are always <strong>axis-aligned</strong>.
+            Think of Detective Mochi sniffing a mystery bag. For each possible snack class, she remembers its average spot and
+            spread along x and y. <strong>Naive Bayes</strong> makes one cheeky shortcut: it assumes x and y clues are completely
+            unrelated, so the bell-curve ovals always stand straight up and down!
           </p>
           <p>
-            Switching to <strong>Full Covariance (QDA)</strong> removes that independence assumption, allowing tilted ellipses
-            that hug diagonal clusters. Despite its "naive" assumption, Naive Bayes is fast, needs very little data, and is
-            surprisingly strong on high-dimensional tasks like spam filtering.
+            Flipping to <strong>Full Cov (QDA)</strong> removes that shortcut — now the ovals can tilt to hug diagonal clusters.
+            Even with its “naive” guess, Naive Bayes is lightning fast, works great with tiny data, and crushes spam filtering!
           </p>
           <Callout>
             <span>
-              <strong>Try it:</strong> select <em>Two blobs</em> or <em>Moons</em> and toggle between <em>Naive Bayes</em> and{' '}
-              <em>Full Cov (QDA)</em>. Watch the Gaussian ellipses rotate to match the correlation inside each class!
+              <strong>Try it:</strong> choose <em>Two blobs</em> or <em>Moons</em> and flip between <em>Naive Bayes</em> and{' '}
+              <em>Full Cov (QDA)</em>. Watch the ovals tilt to follow how x and y move together!
             </span>
           </Callout>
         </>
@@ -183,24 +190,24 @@ export default function NaiveBayes() {
       math={
         <>
           <InteractiveFormula
-            title={`Bayes’ rule for winning Class ${'ABC'[winner.classLabel]} at probe`}
+            title={`Detective Mochi’s Bayes rule for Class ${'ABC'[winner.classLabel]}`}
             tokens={[
-              { id: 'post', tex: 'P(c \\mid \\mathbf{x})', label: 'Posterior probability', meaning: 'Normalized probability that the probe belongs to this class.', value: `${(winner.posterior * 100).toFixed(1)}%`, tone: 'c' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 'prior', tex: 'P(c)', label: 'Prior probability', meaning: 'Share of training examples belonging to class c before seeing x.', value: winner.prior.toFixed(3), tone: 'a' },
-              { id: 'lik', tex: mode === 'nb' ? 'P(x_1\\mid c)P(x_2\\mid c)' : 'P(\\mathbf{x}\\mid c)', label: mode === 'nb' ? 'Factored likelihood (naive)' : 'Joint 2-D Gaussian likelihood', meaning: mode === 'nb' ? 'Multiplies two independent 1-D bell curves.' : 'Uses full 2×2 covariance so diagonal correlation tilts the ellipse.', value: winner.jointLik.toExponential(2), tone: 'b' },
-              { id: 'ev', tex: '/\\, P(\\mathbf{x})', label: 'Evidence (normalizer)', meaning: 'Sum of prior × likelihood over all classes so posteriors sum to 1.', value: details.reduce((s, d) => s + d.unnorm, 0).toExponential(2), tone: 'ink' },
+              { id: 'post', story: 'Final guess %', tex: 'P(c \\mid \\mathbf{x})', label: 'Chance the mystery bag is class c after seeing clues', mlTerm: 'Posterior probability', meaning: 'All class chances add up to 100% — highest bar wins!', value: `${(winner.posterior * 100).toFixed(1)}%`, tone: 'c' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 'prior', story: 'Starting odds', tex: 'P(c)', label: 'How common class c is before checking clues', mlTerm: 'Prior P(c)', meaning: 'If half your bag is fish treats, starting odds are 0.50.', value: winner.prior.toFixed(3), tone: 'a' },
+              { id: 'lik', story: mode === 'nb' ? '× clue 1 × clue 2' : '× linked clues', tex: mode === 'nb' ? 'P(x_1\\mid c)P(x_2\\mid c)' : 'P(\\mathbf{x}\\mid c)', label: mode === 'nb' ? 'Two separate bell-curve clue scores' : 'Combined 2-D tilted bell-curve score', mlTerm: mode === 'nb' ? 'Factored likelihood (naive)' : 'Joint 2-D Gaussian likelihood', meaning: mode === 'nb' ? 'Multiplies smell and crinkle clues separately!' : 'Uses covariance so diagonal correlation tilts the oval.', value: winner.jointLik.toExponential(2), tone: 'b' },
+              { id: 'ev', story: '÷ all classes', tex: '/\\, P(\\mathbf{x})', label: 'Divides by total score of all classes', mlTerm: 'Evidence P(x)', meaning: 'Makes every class percentage add cleanly to 100%.', value: details.reduce((s, d) => s + d.unnorm, 0).toExponential(2), tone: 'ink' },
             ]}
             substitutedTex={`P(${'ABC'[winner.classLabel]} \\mid \\mathbf{x}) = \\frac{${winner.prior.toFixed(2)} \\times ${winner.jointLik.toExponential(1)}}{${details.reduce((s, d) => s + d.unnorm, 0).toExponential(1)}} = ${(winner.posterior * 100).toFixed(1)}\\%`}
           />
-          <Formula tex={'\\mathcal{N}(x_j \\mid \\mu_{cj}, \\sigma_{cj}^2)'} caption="Each 1-D Naive Bayes feature likelihood is a Gaussian bell curve." />
+          <Formula tex={'\\mathcal{N}(x_j \\mid \\mu_{cj}, \\sigma_{cj}^2)'} caption="Each single clue is scored on a smooth bell curve centered at μ with width σ." />
         </>
       }
       footer={
         <div style={{ marginTop: 18 }}>
           <Panel
-            title={`Step-by-step Bayes calculation at probe (${probe.x.toFixed(2)}, ${probe.y.toFixed(2)})`}
-            actions={<span className="badge">{mode === 'nb' ? 'Diagonal covariance' : 'Full 2×2 covariance (QDA)'}</span>}
+            title={`Step-by-step Bayes clues at probe (${probe.x.toFixed(2)}, ${probe.y.toFixed(2)})`}
+            actions={<span className="badge">{mode === 'nb' ? 'Straight ovals (naive)' : 'Tilted ovals (QDA)'}</span>}
           >
             <div className="bayes-table-wrap">
               <table className="bayes-table">
@@ -258,12 +265,11 @@ export default function NaiveBayes() {
               </table>
             </div>
           </Panel>
-          <MasteryCard
+          <StoryCheck
             path="/learn/naive-bayes"
-            missionTitle="Test the independence assumption"
-            missionGoal="Toggle from Naive Bayes to Full Cov (QDA) to see the ellipses rotate and compare accuracy."
-            missionDone={comparedQda}
-            missionStatus={comparedQda ? 'Compared Naive Bayes & QDA ✓' : 'Click “Full Cov (QDA)” to compare'}
+            experimentTitle="Move Detective Mochi’s clue pin!"
+            experimentPrompt="Click anywhere on the plot to move the probe dot and watch the probability bars below update live. Then flip to Full Cov (QDA) to see the ovals tilt!"
+            liveReaction={`Current guess at (${probe.x.toFixed(1)}, ${probe.y.toFixed(1)}): Class ${'ABC'[winner.classLabel]} (${(winner.posterior * 100).toFixed(1)}%) using ${mode === 'nb' ? 'straight naive ovals' : 'tilted QDA ovals'}.`}
           />
           <LessonNav currentPath="/learn/naive-bayes" />
         </div>

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Panel, Select, Slider, Stat } from '../../components/ui'
 import { MinusIcon, PauseIcon, PlayIcon, PlusIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
@@ -367,13 +368,19 @@ export default function NeuralPlayground() {
   return (
     <article className="page">
       <header className="page-head">
-        <div className="eyebrow">Playground</div>
+        <div className="eyebrow">Playground · Team of Kittens</div>
         <h1>Neural Network Playground</h1>
         <p className="lede">
-          Add layers, pick activations, and watch every neuron learn its own little feature map in real time as backpropagation
-          bends the decision boundary around spirals, circles, and XOR.
+          Stack layers of tiny helper kittens and watch every single neuron draw its own simple shape map — then team up to
+          wrap around crazy spirals, circles, and XOR!
         </p>
       </header>
+
+      <CatStoryPlayer
+        topic="neural-network"
+        live={{ acc: testAcc, layers: hidden.length }}
+        liveBadge={`${hidden.length} kitten layer${hidden.length === 1 ? '' : 's'} · Test score ${(testAcc * 100).toFixed(0)}%`}
+      />
 
       <div className="nn-toolbar">
         <div className="nn-toolbar-actions">
@@ -685,52 +692,49 @@ export default function NeuralPlayground() {
       </div>
 
       <div className="theory">
-        <Panel title="How backpropagation works">
+        <Panel title="How it works (in plain English)">
           <p>
-            Each neuron takes a weighted sum of the previous layer, adds a bias, and passes the result through a non-linear
-            activation function (like <code>tanh</code> or <code>ReLU</code>). Stacking layers lets later neurons combine simple
-            lines into loops, wedges, and spirals.
+            Picture each neuron as a tiny kitten helper. It takes numbers from the layer before, multiplies each by a trust
+            weight (blue = plus, orange = minus), adds a shift (bias), and bends the result through a dimmer switch like{' '}
+            <code>tanh</code> or <code>ReLU</code>. Stacking layers lets later kittens mix straight lines into loops and spirals!
           </p>
           <p>
-            Every mini-batch makes a <strong>forward pass</strong> to compute the loss, then a <strong>backward pass</strong>{' '}
-            using the chain rule to measure how much each weight contributed to the error, and nudges the weights downhill.
+            Every round, clues run <strong>forward</strong> to make a guess, then orange error sparks run{' '}
+            <strong>backward</strong> (backpropagation!) so every wire gently nudges itself downhill.
           </p>
           <Callout>
             <span>
               <strong>Try it:</strong> press <code>Train</code> on the default <em>Spiral</em> with <code>[6, 4]</code> and{' '}
-              <code>tanh</code>. Then click the <em>Linear failure</em> preset — without non-linearity, even deep layers
-              collapse to a single straight line!
+              <code>tanh</code>. Then click <em>Linear failure</em> — without a curvy dimmer switch, even a deep stack of
+              kittens can only draw one straight line!
             </span>
           </Callout>
         </Panel>
-        <Panel title="The math">
+        <Panel title="Formula Decoder (Story → Math)">
           <InteractiveFormula
-            title="Live layer forward equation"
+            title="What one layer of kittens computes"
             tokens={[
-              { id: 'a', tex: '\\mathbf{a}^{(l)}', label: 'Layer activations', meaning: `Activated outputs sent into the next layer (${sizes.join(' → ')}).`, value: `${activation}`, tone: 'c' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 'sig', tex: '\\sigma', label: 'Non-linear activation', meaning: 'Bends the decision boundary. Linear activation collapses deep nets into one line!', value: activation, tone: 'a' },
-              { id: 'par', tex: '(', interactive: false },
-              { id: 'w', tex: 'W^{(l)}', label: 'Weight matrices', meaning: `Adjusted every mini-batch (${batchSize} pts) by ${optimizer} at lr=${lr}.`, value: `${mlpRef.current.numParams} params`, tone: 'b' },
-              { id: 'prev', tex: '\\mathbf{a}^{(l-1)}', label: 'Previous layer', meaning: `${activeFeats.length} active input features enter layer 1.`, tone: 'ink' },
-              { id: 'b', tex: '+ \\mathbf{b}^{(l)}', label: 'Bias vector', meaning: 'Shifts each neuron’s threshold away from zero.', tone: 'd' },
-              { id: 'par2', tex: ')', interactive: false },
+              { id: 'a', story: 'Next layer out', tex: '\\mathbf{a}^{(l)}', label: 'Signals sent to the next row of kittens', mlTerm: 'Layer activations a⁽ˡ⁾', meaning: `Flows through architecture ${sizes.join(' → ')}.`, value: activation, tone: 'c' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 'sig', story: 'Dimmer(', tex: '\\sigma(', label: 'Bends straight lines into curves', mlTerm: 'Activation function σ', meaning: 'Without this bend, even 100 layers collapse to 1 straight fence!', value: activation, tone: 'a' },
+              { id: 'w', story: 'weights', tex: 'W^{(l)}', label: 'Trust knobs between layers', mlTerm: 'Weight matrix W⁽ˡ⁾', meaning: `Updated every mini-batch (${batchSize} dots) by ${optimizer} at step size ${lr}.`, value: `${mlpRef.current.numParams} knobs`, tone: 'b' },
+              { id: 'prev', story: '× prev layer', tex: '\\mathbf{a}^{(l-1)}', label: 'Messages from the layer before', mlTerm: 'Previous activations', meaning: `${activeFeats.length} active starting clues enter layer 1.`, tone: 'ink' },
+              { id: 'b', story: '+ shift)', tex: '+ \\mathbf{b}^{(l)})', label: 'Baseline nudge for every kitten', mlTerm: 'Bias vector b⁽ˡ⁾', meaning: 'Slides each neuron’s cut-off left or right.', tone: 'd' },
             ]}
             substitutedTex={`\\text{Arch: } [${sizes.join(',\\,')}] \\quad \\text{Loss: } ${trainLoss.toFixed(3)} \\quad \\text{Test acc: } ${(testAcc * 100).toFixed(1)}\\%`}
           />
-          <Formula tex={'\\delta^{(l)} = \\big((W^{(l+1)})^\\top \\delta^{(l+1)}\\big) \\odot \\sigma\'(\\mathbf{z}^{(l)})'} />
-          <p className="muted">
-            Weight gradient: <M>{'\\nabla_{W^{(l)}} L = \\delta^{(l)} (\\mathbf{a}^{(l-1)})^\\top'}</M>.
+          <Formula tex={'\\delta^{(l)} = \\big((W^{(l+1)})^\\top \\delta^{(l+1)}\\big) \\odot \\sigma\'(\\mathbf{z}^{(l)})'} caption="Blame travels backward through the weights × dimmer slope!" />
+          <p className="muted" style={{ fontSize: '0.82rem' }}>
+            Wire tweak: <M>{'\\nabla_{W^{(l)}} L = \\delta^{(l)} (\\mathbf{a}^{(l-1)})^\\top'}</M>.
           </p>
         </Panel>
       </div>
 
-      <MasteryCard
+      <StoryCheck
         path="/playground/neural-network"
-        missionTitle="Crack a non-linear dataset"
-        missionGoal="Train a network to ≥ 90% test accuracy on Spiral, XOR, or Circles."
-        missionDone={(dataset === 'spiral' || dataset === 'xor' || dataset === 'circles') && testAcc >= 0.9}
-        missionStatus={`Dataset: ${dataset} · Test acc: ${(testAcc * 100).toFixed(1)}% (goal ≥ 90%)`}
+        experimentTitle="Compare Linear vs. Tanh on the Spiral!"
+        experimentPrompt="Try the Linear failure preset and watch it get stuck with a straight fence — then press Spiral [6,4] tanh and watch every tiny kitten heatmap bend together!"
+        liveReaction={`Team size: ${mlpRef.current.numParams} learnable knobs across [${sizes.join(' → ')}] · Test score: ${(testAcc * 100).toFixed(1)}% (epoch ${epoch}).`}
       />
       <LessonNav currentPath="/playground/neural-network" />
     </article>

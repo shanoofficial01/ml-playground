@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
-import { Formula, M } from '../../components/Formula'
+import { M } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { MiniChart } from '../../components/MiniChart'
 import { Callout, Legend, Select, Slider, Stat, Toggle } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, StepIcon } from '../../components/icons'
@@ -245,7 +246,14 @@ export default function GradientDescent() {
   return (
     <LessonLayout
       title="Gradient Descent"
-      lede="Think of a blindfolded hiker trying to reach the lowest valley by feeling the slope beneath their feet and taking a step downhill."
+      lede="Mochi wants to find her warm sunbeam at the very bottom of the valley. She simply feels which way the floor tilts under her paws and takes a step downhill!"
+      story={
+        <CatStoryPlayer
+          topic="gradient-descent"
+          live={{ lr, loss: focusState.losses[focusState.losses.length - 1] }}
+          liveBadge={lr > 0.65 ? 'Huge step! Mochi bounces!' : `Paw step = ${lr.toFixed(2)}`}
+        />
+      }
       visual={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Plot2D
@@ -422,18 +430,16 @@ export default function GradientDescent() {
       }
       math={
         <>
-          <p>Active surface:</p>
-          <Formula tex={surf.formula} />
           <InteractiveFormula
-            title="Live SGD update rule"
+            title="How Mochi takes one step downhill"
             tokens={[
-              { id: 't1', tex: '\\theta_{t+1}', label: 'Next position', meaning: 'Parameter coordinates after taking one step downhill.', value: `(${focusState.x.toFixed(2)}, ${focusState.y.toFixed(2)})`, tone: 'c' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 't0', tex: '\\theta_t', label: 'Current position', meaning: 'Where the optimizer stands right now.', value: `(${focusState.x.toFixed(2)}, ${focusState.y.toFixed(2)})`, tone: 'b' },
-              { id: 'minus', tex: '-', interactive: false },
-              { id: 'eta', tex: '\\eta', label: 'Learning rate (η)', meaning: 'Step-size multiplier. Too small = slow; too large = bounces.', value: lr.toFixed(3), tone: 'a' },
-              { id: 'dot', tex: '\\cdot', interactive: false },
-              { id: 'g', tex: '\\nabla f(\\theta_t)', label: 'Gradient', meaning: 'Slope pointing uphill; subtracting it moves downhill.', value: `(${surf.grad(focusState.x, focusState.y)[0].toFixed(2)}, ${surf.grad(focusState.x, focusState.y)[1].toFixed(2)})`, tone: 'd' },
+              { id: 't1', story: 'Mochi’s next spot', tex: '\\theta_{t+1}', label: 'Where Mochi lands next', mlTerm: 'Updated weights', meaning: 'After feeling the floor slope and taking one step downhill.', value: `(${focusState.x.toFixed(2)}, ${focusState.y.toFixed(2)})`, tone: 'c' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 't0', story: 'Spot right now', tex: '\\theta_t', label: 'Current position', mlTerm: 'Current weights', meaning: 'Where Mochi’s paws are standing right this second.', value: `(${focusState.x.toFixed(2)}, ${focusState.y.toFixed(2)})`, tone: 'b' },
+              { id: 'minus', story: '−', tex: '-', interactive: false },
+              { id: 'eta', story: 'Paw step size', tex: '\\eta', label: 'How big a leap Mochi takes', mlTerm: 'Learning rate (η)', meaning: 'Small number = careful baby steps. Huge number = cartoon leaps right past the sunbeam!', value: lr.toFixed(3), tone: 'a' },
+              { id: 'dot', story: '×', tex: '\\cdot', interactive: false },
+              { id: 'g', story: 'Floor slope', tex: '\\nabla f(\\theta_t)', label: 'Steepness under paws', mlTerm: 'Gradient (∇f)', meaning: 'Always points uphill — so subtracting it sends Mochi straight downhill!', value: `(${surf.grad(focusState.x, focusState.y)[0].toFixed(2)}, ${surf.grad(focusState.x, focusState.y)[1].toFixed(2)})`, tone: 'd' },
             ]}
             substitutedTex={(() => {
               const [gx, gy] = surf.grad(focusState.x, focusState.y)
@@ -442,19 +448,24 @@ export default function GradientDescent() {
               return `(${nx.toFixed(2)},\\, ${ny.toFixed(2)}) = (${focusState.x.toFixed(2)},\\, ${focusState.y.toFixed(2)}) - ${lr.toFixed(3)}\\,(${gx.toFixed(2)},\\, ${gy.toFixed(2)})`
             })()}
           />
-          <p className="muted">
-            Adam smooths both first moment <M>{'m_t'}</M> and squared gradient <M>{'v_t'}</M> using <M>{'\\beta_1=' + beta.toFixed(2)}</M>.
+          <p className="muted" style={{ fontSize: '0.84rem' }}>
+            Valley shape formula: <M>{surf.formula}</M>. (Click <strong>∑ Math</strong> above anytime to connect the story words to real symbols!)
           </p>
         </>
       }
       footer={
         <>
-          <MasteryCard
+          <StoryCheck
             path="/learn/gradient-descent"
-            missionTitle="Reach the bottom of a valley"
-            missionGoal="Press Play (or Step) on any loss surface and guide your selected optimizer to loss < 0.05."
-            missionDone={focusState.t > 0 && focusState.losses[focusState.losses.length - 1] < 0.05}
-            missionStatus={`Step ${focusState.t} · Loss ${focusState.losses[focusState.losses.length - 1].toFixed(4)} (goal < 0.05)`}
+            experimentTitle="Give Mochi rocket boots!"
+            experimentPrompt="Switch to Elongated valley and drag Learning rate up to 0.70, then press Play. Watch what happens to Mochi both in the video above and on the contour map!"
+            liveReaction={
+              lr > 0.65
+                ? `Whoa! Paw step ${lr.toFixed(2)} is huge — Mochi is bouncing right past the sunbeam!`
+                : focusState.losses[focusState.losses.length - 1] < 0.05 && focusState.t > 0
+                  ? `Purr! Loss is ${focusState.losses[focusState.losses.length - 1].toFixed(4)} — Mochi found the warm sunbeam!`
+                  : `Step ${focusState.t} · Distance from sunbeam (loss): ${focusState.losses[focusState.losses.length - 1].toFixed(3)}.`
+            }
           />
           <LessonNav currentPath="/learn/gradient-descent" />
         </>

@@ -1,13 +1,14 @@
 # ML Playground
 
-An interactive mastery lab for learning machine learning algorithms and deep learning visually — **100% client-side in TypeScript**, with zero ML framework dependencies and zero backend required.
+An interactive visual lab for learning machine learning algorithms and deep learning through **Mochi the Cat** stories — **100% client-side in TypeScript**, with zero ML framework dependencies and zero backend required.
 
 ## What's Inside (14 Interactive Modules)
 
-### Interactive Learning Features Across Every Module
-- **Interactive Color-Coded Formulas** — Click or hover any symbol in an equation (or step left-to-right with `← Prev` / `Next →`) to read its plain-language meaning and live value, or toggle **Show live numbers** to plug real values from your running model straight into the formula.
-- **Hands-On Mastery Missions** — Live auto-detected experiments on every page (e.g., drive backprop loss below `0.01`, separate nested rings with RBF SVM, or tame an over-fit degree-9 curve).
-- **Intuition Check Quizzes** — 2 focused intuition questions per topic with instant explanations, saved locally with an overall progress meter (`X / 14 mastered`) in the sidebar and Home page.
+### Story-First Learning Across Every Module
+- **Interactive Animated Mochi Videos** — Every lesson and playground opens with a live animated cartoon story player featuring Mochi the Cat (Play/Pause, Replay, chapter jump buttons, timeline scrubber, speed toggle, narrator subtitles, and live slider reactivity).
+- **Story → Math → Live Numbers Formula Decoder** — Every interactive equation opens in plain-English `🐱 Story` mode (e.g. `Mochi’s next spot = Spot right now − Paw step size × Floor slope`) and flips cleanly to `∑ Math` (real KaTeX symbols with `ML word:` badges) or `Live numbers` plugged straight from your running model.
+- **Plain-English Word Guide** — A searchable glossary (32 terms across Basics, Math Symbols, and Neural Nets) accessible anytime from the sidebar and Home page, translating scary ML words into everyday English plus a Mochi example.
+- **No Pressure, No Progress Tracker** — No completion badges, checkmarks, or forced checklists — just optional bite-sized `StoryCheck` experiments with live cat reactions and 2 optional intuition quiz questions per topic.
 
 ### 9 Interactive Algorithm Lessons
 1. **Gradient Descent** — 4 loss surfaces (bowl, elongated valley, Rosenbrock, waves & saddle), SGD / Momentum / RMSProp / Adam side-by-side comparison, contour plots, and live loss chart.
@@ -21,11 +22,11 @@ An interactive mastery lab for learning machine learning algorithms and deep lea
 9. **PCA** — Correlated 2-D data generator, draggable points, standardization toggle, animated collapse onto PC1, reconstruction MSE, and explained variance bars.
 
 ### 5 Deep Learning Playgrounds
-- **Backprop Microscope** — Zoom into a `2 → 2 → 1` computation graph, step through Forward → Backward → Weight Update, click any node or weight to see its exact chain-rule numbers, and inspect scenarios like *Vanishing Sigmoid* and *Dead ReLU*.
-- **Activations & Conv Filters** — Drag a probe across `ReLU`, `LeakyReLU`, `Sigmoid`, `Tanh`, `GELU`, and `SiLU` with derivative overlays and vanishing-gradient alerts; compare loss tangent slopes (`Cross-Entropy`, `MSE`, `Huber`, `Hinge`); and paint on a `12×12` grid to inspect an editable `3×3` CNN kernel sliding into a feature map and `2×2` MaxPool with its exact 9-term dot product.
+- **Backprop Microscope** — Zoom into a `2 → 2 → 1` computation graph, step through Forward → Backward → Weight Update, click any node or weight to see its exact Story & chain-rule blame numbers, and inspect scenarios like *Vanishing Sigmoid* and *Dead ReLU*.
+- **Activations & Conv Filters** — Drag a probe across `ReLU`, `LeakyReLU`, `Sigmoid`, `Tanh`, `GELU`, and `SiLU` with derivative overlays and sleepy-neuron alerts; compare loss tangent slopes (`Cross-Entropy`, `MSE`, `Huber`, `Hinge`); and paint on a `12×12` grid to inspect an editable `3×3` CNN whisker lens sliding into a feature map and `2×2` MaxPool with its exact 9-term dot product.
 - **Neural Network Playground** — Stack 0–5 hidden layers with 1-click experiment presets, toggle nonlinear features, hover the output plot to trace live probabilities, and watch per-neuron activation heatmaps and Bézier weight lines train live.
 - **MNIST Digit Recognizer** — Draw a handwritten digit with center-of-mass preprocessing and test against a genuine bundled MNIST subset (`5,000` train / `1,000` test), pre-trained `[784, 64, 10]` weights (~92.9% test acc.), live browser training, sample inspection, and first-layer weight templates.
-- **Layer Builder** — Drag-and-drop (plus click and `Alt+Arrow` keyboard reorder) composer with live tensor shape inference, parameter counts, activation memory estimates, live substituted spatial/parameter formulas, error checks, 5 presets (LeNet-5, MNIST MLP, CIFAR-10 CNN, Tiny VGG, LSTM text classifier), `localStorage` persistence, and runnable PyTorch/Keras `.py` export.
+- **Layer Builder** — Drag-and-drop (plus click and `Alt+Arrow` keyboard reorder) composer with live tensor shape inference, parameter counts, activation memory estimates, live substituted spatial/parameter formulas, error checks, 5 presets (LeNet-5, MNIST MLP, CIFAR-10 CNN, Tiny VGG, LSTM text classifier), `localStorage` persistence for your custom stack, and runnable PyTorch/Keras `.py` export.
 
 ## Local Development
 

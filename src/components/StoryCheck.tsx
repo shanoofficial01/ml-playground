@@ -1,81 +1,51 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Panel } from './ui'
-import { CheckIcon } from './icons'
-import { markMissionDone, recordQuizResult, useProgress } from '../lib/progress'
+import { ResetIcon } from './icons'
 import { TOPIC_QUIZZES } from '../lib/quizzes'
 import { LEARN_ROUTES, PLAYGROUND_ROUTES } from '../routes'
 import { href } from '../lib/router'
-import './MasteryCard.css'
+import './StoryCheck.css'
 
 /**
- * Hands-On Mission (auto-detected live from page state) + 2-question Intuition Quiz.
- * Persists completion in localStorage via src/lib/progress.ts.
+ * Pressure-free learning reflection card (NO progress tracker, NO auto-complete badges).
+ * Left: "Try This with Mochi" live reactive experiment prompt.
+ * Right: 2 fun Mochi-story Brain Check questions with instant explanations.
  */
-export function MasteryCard({
+export function StoryCheck({
   path,
-  missionTitle,
-  missionGoal,
-  missionDone,
-  missionStatus,
+  experimentTitle,
+  experimentPrompt,
+  liveReaction,
 }: {
   path: string
-  missionTitle: string
-  missionGoal: string
-  missionDone: boolean
-  missionStatus?: string
+  experimentTitle: string
+  experimentPrompt: string
+  liveReaction: string
 }) {
-  const progress = useProgress()
-  const persistedDone = Boolean(progress.missions[path])
-  const completed = missionDone || persistedDone
   const questions = TOPIC_QUIZZES[path] ?? []
-  const savedQuiz = progress.quizzes[path]
-
   const [answers, setAnswers] = useState<Record<number, number>>({})
-
-  useEffect(() => {
-    if (missionDone && !persistedDone) {
-      markMissionDone(path)
-    }
-  }, [missionDone, persistedDone, path])
-
-  const choose = (qIdx: number, optIdx: number) => {
-    if (answers[qIdx] !== undefined) return
-    const next = { ...answers, [qIdx]: optIdx }
-    setAnswers(next)
-    if (Object.keys(next).length === questions.length) {
-      const score = questions.reduce((acc, q, i) => acc + (next[i] === q.answer ? 1 : 0), 0)
-      recordQuizResult(path, score, questions.length)
-    }
-  }
+  const hasAny = Object.keys(answers).length > 0
 
   return (
-    <div className="mastery-grid">
-      <Panel title="Hands-On Mission">
-        <div className={`mission-box ${completed ? 'done' : ''}`}>
-          <div className="mission-head">
-            <span className="mission-title">{missionTitle}</span>
-            <span className="mission-badge">
-              {completed ? (
-                <>
-                  <CheckIcon size={12} /> Complete
-                </>
-              ) : (
-                'In progress'
-              )}
-            </span>
+    <div className="sc-grid">
+      <Panel title="🐱 Try This with Mochi">
+        <div className="sc-exp-box">
+          <div className="sc-exp-title">{experimentTitle}</div>
+          <p className="sc-exp-prompt">{experimentPrompt}</p>
+          <div className="sc-reaction">
+            <span aria-hidden="true">💬</span>
+            <span>{liveReaction}</span>
           </div>
-          <p className="mission-goal">{missionGoal}</p>
-          {missionStatus && <div className="mission-status">{missionStatus}</div>}
         </div>
       </Panel>
 
       <Panel
-        title="Intuition Check"
+        title="Quick Brain Check"
         actions={
-          savedQuiz ? (
-            <span className="badge">
-              Best: {savedQuiz.score}/{savedQuiz.total}
-            </span>
+          hasAny ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setAnswers({})}>
+              <ResetIcon size={13} /> Try again
+            </button>
           ) : undefined
         }
       >
@@ -102,7 +72,7 @@ export function MasteryCard({
                         id={`quiz-${path.replaceAll('/', '-')}-${qi}-${oi}`}
                         className={cls}
                         disabled={answered}
-                        onClick={() => choose(qi, oi)}
+                        onClick={() => setAnswers((prev) => ({ ...prev, [qi]: oi }))}
                       >
                         {opt}
                       </button>
@@ -111,7 +81,7 @@ export function MasteryCard({
                 </div>
                 {answered && (
                   <div className="quiz-expl">
-                    <strong>{picked === q.answer ? 'Correct! ' : 'Not quite — '}</strong>
+                    <strong>{picked === q.answer ? 'Purr-fect! ' : 'Good try! '}</strong>
                     {q.explanation}
                   </div>
                 )}

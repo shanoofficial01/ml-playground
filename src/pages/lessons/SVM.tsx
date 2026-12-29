@@ -3,7 +3,8 @@ import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { Callout, Legend, Segmented, Select, Slider, Stat } from '../../components/ui'
 import { PauseIcon, PlayIcon, ResetIcon, ShuffleIcon, StepIcon } from '../../components/icons'
 import { CLASS_HEX, INK, divergingColor, type RGB } from '../../lib/colors'
@@ -96,8 +97,15 @@ export default function SVM() {
 
   return (
     <LessonLayout
-      title="Support Vector Machines"
-      lede="Instead of accepting any separating boundary, an SVM finds the widest possible street between classes — supported only by the closest points."
+      title="Support Vector Machines (SVM)"
+      lede="Lots of fences can separate cats from dogs — Mochi builds the widest possible safety hallway, held up only by the bravest front-row pets (called Support Vectors)!"
+      story={
+        <CatStoryPlayer
+          topic="svm"
+          live={{ kernel, svCount: svSet.size }}
+          liveBadge={`${kernel === 'rbf' ? 'Curved RBF rope' : 'Straight fence'} · ${svSet.size} front-row pets`}
+        />
+      }
       visual={
         <>
           <Plot2D
@@ -241,37 +249,37 @@ export default function SVM() {
       how={
         <>
           <p>
-            A Support Vector Machine solves for a boundary <M>{'f(\\mathbf{x}) = 0'}</M> that keeps the dashed margins{' '}
-            <M>{'f(\\mathbf{x}) = \\pm 1'}</M> as far apart as possible. Points inside the street or on the wrong side incur a
-            penalty weighted by <strong>C</strong>.
+            Instead of grabbing the first fence that works, Mochi looks for the <strong>widest safety hallway</strong> between orange
+            and blue dots (<M>{'f(\\mathbf{x}) = \\pm 1'}</M>). Any dot caught inside the hallway or on the wrong side gets a fine
+            controlled by slider <strong>C</strong> (higher C = stricter rule, narrower hallway).
           </p>
           <p>
-            Notice that only the circled <strong>support vectors</strong> (<M>{'\\alpha_i > 0'}</M>) determine the boundary.
-            With the <strong>RBF kernel</strong>, distances are measured in a similarity space so the SVM effortlessly wraps
-            around moons, spirals, and nested circles.
+            Here’s the coolest part: only the circled <strong>support vectors</strong> (the closest front-row dots) hold up the
+            ropes! Moving dots far behind the crowd does literally nothing. Turn on the <strong>RBF kernel</strong> when circles or
+            moons mix — Mochi measures closeness in a curvy similarity space so the fence wraps smoothly around islands.
           </p>
           <Callout>
             <span>
-              <strong>Try it:</strong> switch to <em>Circles</em> with the <em>RBF</em> kernel, then slide{' '}
-              <M>{'\\gamma'}</M> from <code>0.3</code> up to <code>5.0</code>. Watch the boundary shrink into tight islands
-              around every training point — classic over-fitting!
+              <strong>Try it:</strong> pick <em>Circles</em> with the <em>RBF (curved)</em> kernel, then slide{' '}
+              <M>{'\\gamma'}</M> from <code>0.3</code> up to <code>5.0</code>. Watch the safety rope hug every single dot in tight
+              little bubbles — memorizing instead of generalizing (overfitting)!
             </span>
           </Callout>
         </>
       }
       math={
         <>
-          <p>Soft-margin SVM primal objective (hinge loss + max margin):</p>
+          <p>The big goal (keep the street wide + penalize pets inside the street):</p>
           <Formula tex={'\\min_{\\mathbf{w},b}\\; \\tfrac{1}{2}\\|\\mathbf{w}\\|^2 + C \\sum_{i=1}^n \\max\\big(0,\\; 1 - y_i(\\mathbf{w}^\\top \\mathbf{x}_i + b)\\big)'} />
           <InteractiveFormula
-            title="Dual kernel decision function"
+            title="How Mochi scores any spot on the floor"
             tokens={[
-              { id: 'fx', tex: 'f(\\mathbf{x})', label: 'Signed margin score', meaning: 'Boundary sits at 0; dashed margins sit at ±1.', value: margin !== null ? `width ${margin.toFixed(2)}` : 'RBF curved', tone: 'c' },
-              { id: 'eq', tex: '=', interactive: false },
-              { id: 'sv', tex: '\\sum_{i \\in SV}', label: 'Support vectors only', meaning: 'Every other point has αᵢ = 0 and has zero effect on the boundary.', value: `${svSet.size} / ${trainAll.length} pts`, tone: 'a' },
-              { id: 'ay', tex: '\\alpha_i y_i', label: 'Dual weight × label', meaning: `Bounded by penalty C = ${C < 1 ? C.toFixed(2) : C.toFixed(1)}. Higher C permits less margin slack.`, value: `C=${C < 1 ? C.toFixed(2) : C.toFixed(1)}`, tone: 'd' },
-              { id: 'k', tex: kernel === 'rbf' ? 'K_{\\text{RBF}}(\\mathbf{x}_i,\\mathbf{x})' : '\\mathbf{x}_i^\\top \\mathbf{x}', label: kernel === 'rbf' ? 'RBF similarity kernel' : 'Linear dot product', meaning: kernel === 'rbf' ? `exp(−γ‖xᵢ − x‖²) with γ = ${gamma.toFixed(1)}. Higher γ = tighter islands.` : 'Measures projection onto the separating normal vector.', value: kernel === 'rbf' ? `γ=${gamma.toFixed(1)}` : 'linear', tone: 'b' },
-              { id: 'b', tex: '+ b', label: 'Bias offset', meaning: 'Shifts the separating street away from the origin.', value: `b=${model.b.toFixed(2)}`, tone: 'ink' },
+              { id: 'fx', story: 'Hallway score', tex: 'f(\\mathbf{x})', label: 'Which side & how far from the fence', mlTerm: 'Decision function', meaning: 'Exactly 0 = center fence! −1 and +1 = dashed hallway walls.', value: margin !== null ? `width ${margin.toFixed(2)}` : 'RBF curved', tone: 'c' },
+              { id: 'eq', story: '=', tex: '=', interactive: false },
+              { id: 'sv', story: 'Front-row pets', tex: '\\sum_{i \\in SV}', label: 'Only circled support vectors vote', mlTerm: 'Support vectors (SV)', meaning: 'Every safe dot behind the crowd has weight αᵢ = 0, so it doesn’t move the fence.', value: `${svSet.size} / ${trainAll.length} pets`, tone: 'a' },
+              { id: 'ay', story: 'strength × team', tex: '\\alpha_i y_i', label: 'How hard pet i pushes the rope', mlTerm: 'Dual weight × label', meaning: `Capped by strictness C = ${C < 1 ? C.toFixed(2) : C.toFixed(1)}. Higher C refuses to let any dot step inside.`, value: `C = ${C < 1 ? C.toFixed(2) : C.toFixed(1)}`, tone: 'd' },
+              { id: 'k', story: kernel === 'rbf' ? 'closeness ripple' : 'straight match', tex: kernel === 'rbf' ? 'K_{\\text{RBF}}(\\mathbf{x}_i,\\mathbf{x})' : '\\mathbf{x}_i^\\top \\mathbf{x}', label: kernel === 'rbf' ? 'How close dot x is to front-row pet xᵢ' : 'Straight dot-product similarity', mlTerm: kernel === 'rbf' ? 'RBF kernel' : 'Linear dot product', meaning: kernel === 'rbf' ? `exp(−γ‖xᵢ − x‖²) with γ = ${gamma.toFixed(1)}. Higher γ = tiny local bubbles.` : 'Checks which direction a dot points along the straight fence.', value: kernel === 'rbf' ? `γ = ${gamma.toFixed(1)}` : 'straight', tone: 'b' },
+              { id: 'b', story: '+ shift', tex: '+ b', label: 'Slides the hallway left/right', mlTerm: 'Bias b', meaning: 'Moves the whole safety hallway without rotating it.', value: `b = ${model.b.toFixed(2)}`, tone: 'ink' },
             ]}
             substitutedTex={kernel === 'rbf' ? `|SV|=${svSet.size},\\quad C=${C.toFixed(2)},\\quad \\gamma=${gamma.toFixed(1)},\\quad b=${model.b.toFixed(2)}` : `|SV|=${svSet.size},\\quad \\text{margin}=${margin !== null ? margin.toFixed(2) : '—'},\\quad b=${model.b.toFixed(2)}`}
           />
@@ -279,12 +287,15 @@ export default function SVM() {
       }
       footer={
         <>
-          <MasteryCard
+          <StoryCheck
             path="/learn/svm"
-            missionTitle="Unlock curved boundaries with RBF"
-            missionGoal="Switch to the RBF kernel on Circles or Moons and reach ≥ 92% test accuracy."
-            missionDone={kernel === 'rbf' && (dataset === 'circles' || dataset === 'moons') && testAcc >= 0.92}
-            missionStatus={`Kernel: ${kernel} · Dataset: ${dataset} · Test acc: ${(testAcc * 100).toFixed(1)}%`}
+            experimentTitle="Wrap a curved rope around Circles!"
+            experimentPrompt="Switch Dataset to Circles and try Linear (it struggles!). Now flip Kernel to RBF (curved) and drag γ up and down to see the safety ring hug or smooth out."
+            liveReaction={
+              kernel === 'rbf' && (dataset === 'circles' || dataset === 'moons')
+                ? `Nice! RBF curved the safety rope around ${dataset} — ${svSet.size} front-row pets hold it up (${(testAcc * 100).toFixed(0)}% test acc).`
+                : `Right now: ${kernel === 'linear' ? 'straight fence' : 'RBF curved rope'} with ${svSet.size} ringed support vectors.`
+            }
           />
           <LessonNav currentPath="/learn/svm" />
         </>

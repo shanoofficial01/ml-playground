@@ -1,0 +1,94 @@
+.csp-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.csp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: hsl(40 30% 94%);
+  border-bottom: 1px solid var(--line);
+}
+
+.csp-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.csp-stage {
+  position: relative;
+  width: 100%;
+  background: #f6f1e6;
+}
+
+.csp-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.csp-caption {
+  padding: 10px 16px;
+  background: hsl(212 26% 14%);
+  color: hsl(40 35% 94%);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.csp-caption strong {
+  color: #f6be77;
+  margin-right: 6px;
+}
+
+.csp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+
+.csp-scrub {
+  flex: 1;
+  min-width: 140px;
+}
+
+.csp-chapters {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.csp-chap-btn {
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.csp-chap-btn.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: hsl(164 48% 20%);
+}

@@ -3,7 +3,8 @@ import { LessonLayout } from '../../components/LessonLayout'
 import { Plot2D } from '../../components/Plot2D'
 import { Formula, M } from '../../components/Formula'
 import { InteractiveFormula } from '../../components/InteractiveFormula'
-import { LessonNav, MasteryCard } from '../../components/MasteryCard'
+import { CatStoryPlayer } from '../../components/CatStoryPlayer'
+import { LessonNav, StoryCheck } from '../../components/StoryCheck'
 import { Callout, Legend, Panel, Segmented, Select, Slider, Stat } from '../../components/ui'
 import { PlayIcon, ShuffleIcon } from '../../components/icons'
 import { CLASS_HEX, INK, INK_2, INK_3, LINE, classTint, mix, type RGB } from '../../lib/colors'
@@ -105,7 +106,6 @@ export default function DecisionTree() {
   const [minLeaf, setMinLeaf] = useState(4)
   const [criterion, setCriterion] = useState<SplitCriterion>('gini')
   const [hoveredId, setHoveredId] = useState<number | null>(null)
-  const [hasHovered, setHasHovered] = useState(false)
   const [growing, setGrowing] = useState(false)
 
   useEffect(() => {
@@ -154,7 +154,14 @@ export default function DecisionTree() {
   return (
     <LessonLayout
       title="Decision Trees"
-      lede="Play twenty questions with coordinates: recursively slice the plane horizontally or vertically so each box ends up as pure as possible."
+      lede="Mochi sorts salmon treats from broccoli by playing twenty questions! Each Yes/No cut slices the board into cleaner, purer snack boxes."
+      story={
+        <CatStoryPlayer
+          topic="decision-tree"
+          live={{ depth: actualDepth, leaves }}
+          liveBadge={`${actualDepth} question layers · ${leaves} snack boxes`}
+        />
+      }
       visual={
         <>
           <Plot2D
@@ -298,26 +305,27 @@ export default function DecisionTree() {
       how={
         <>
           <p>
-            A CART decision tree builds splits greedily from the root down. At each box it tests every vertical cut (
-            <code>x ≤ t</code>) and horizontal cut (<code>y ≤ t</code>), picking the one that gives the largest weighted drop in{' '}
-            <strong>impurity</strong>.
+            A Decision Tree builds rules like a game of twenty questions. At each snack box, it tests every vertical cut (
+            <code>x ≤ t</code>) and horizontal cut (<code>y ≤ t</code>), keeping whichever cut drops the <strong>messiness</strong>{' '}
+            (impurity) the most.
           </p>
           <p>
-            Every leaf outputs the majority class of the training samples inside it. Trees need no feature scaling and are
-            easy to inspect, but deep unpruned trees carve tiny boxes around individual noisy points.
+            When a box stops splitting, it becomes a <strong>leaf</strong> that simply guesses the majority snack inside. Trees
+            don’t care about feature scale and are super easy to read — just watch out: too many cuts carve tiny boxes around
+            single weird snacks (overfitting)!
           </p>
           <Callout>
             <span>
               <strong>Try it:</strong> switch to <em>Spiral</em> or <em>Moons</em> and press <code>Grow level by level</code>.
-              Watch train accuracy march toward 100% while test accuracy peaks around depth 3–4 and then slips as boxes over-fit!
+              Watch training score climb toward 100% while test score peaks around depth 3–4 and slips once boxes memorize noise!
             </span>
           </Callout>
         </>
       }
       math={
         <>
-          <p>Impurity measures for class proportions <M>{'p_c'}</M> inside a node:</p>
-          <Formula tex={criterion === 'gini' ? 'G = 1 - \\sum_c p_c^2 \\qquad\\text{(Gini)}' : 'H = -\\sum_c p_c \\log_2 p_c \\qquad\\text{(Entropy)}'} />
+          <p>How messy a snack box is (class mix <M>{'p_c'}</M>; 0 = totally pure salmon!):</p>
+          <Formula tex={criterion === 'gini' ? 'G = 1 - \\sum_c p_c^2 \\qquad\\text{(Gini messiness)}' : 'H = -\\sum_c p_c \\log_2 p_c \\qquad\\text{(Entropy messiness)}'} />
           {(() => {
             const f = hoveredNode ?? tree
             const gain = f.left && f.right
@@ -325,15 +333,15 @@ export default function DecisionTree() {
               : 0
             return (
               <InteractiveFormula
-                title={`Information gain (${hoveredNode ? 'hovered node' : 'root node'})`}
+                title={`How much cleaner that question made the box (${hoveredNode ? 'hovered box' : 'top box'})`}
                 tokens={[
-                  { id: 'di', tex: '\\Delta I', label: 'Impurity reduction (gain)', meaning: 'The tree picks whichever split maximizes this drop.', value: gain.toFixed(3), tone: 'c' },
-                  { id: 'eq', tex: '=', interactive: false },
-                  { id: 'is', tex: 'I(S)', label: 'Parent impurity', meaning: `Mixedness before splitting (${f.total} samples).`, value: f.impurity.toFixed(3), tone: 'a' },
-                  { id: 'ml', tex: '-', interactive: false },
-                  { id: 'l', tex: '\\frac{|S_L|}{|S|}I(S_L)', label: 'Weighted left impurity', meaning: f.left ? `${f.left.total} samples go left (impurity ${f.left.impurity.toFixed(2)}).` : 'Leaf node — no split.', value: f.left ? `${((f.left.total / f.total) * f.left.impurity).toFixed(3)}` : '0', tone: 'b' },
-                  { id: 'mr', tex: '-', interactive: false },
-                  { id: 'r', tex: '\\frac{|S_R|}{|S|}I(S_R)', label: 'Weighted right impurity', meaning: f.right ? `${f.right.total} samples go right (impurity ${f.right.impurity.toFixed(2)}).` : 'Leaf node — no split.', value: f.right ? `${((f.right.total / f.total) * f.right.impurity).toFixed(3)}` : '0', tone: 'd' },
+                  { id: 'di', story: 'Cleanup score', tex: '\\Delta I', label: 'How much messiness vanished after splitting', mlTerm: 'Information gain (ΔI)', meaning: 'Mochi always picks the Yes/No cut with the biggest cleanup score!', value: gain.toFixed(3), tone: 'c' },
+                  { id: 'eq', story: '=', tex: '=', interactive: false },
+                  { id: 'is', story: 'Mess before', tex: 'I(S)', label: 'Mixedness of the whole box before cutting', mlTerm: 'Parent impurity I(S)', meaning: `Before the cut: ${f.total} snacks mixed together.`, value: f.impurity.toFixed(3), tone: 'a' },
+                  { id: 'ml', story: '−', tex: '-', interactive: false },
+                  { id: 'l', story: 'Left box mess', tex: '\\frac{|S_L|}{|S|}I(S_L)', label: 'Weighted messiness of snacks going Left', mlTerm: 'Left child impurity', meaning: f.left ? `${f.left.total} snacks went left (messiness ${f.left.impurity.toFixed(2)}).` : 'Already a leaf box — no cut!', value: f.left ? `${((f.left.total / f.total) * f.left.impurity).toFixed(3)}` : '0', tone: 'b' },
+                  { id: 'mr', story: '−', tex: '-', interactive: false },
+                  { id: 'r', story: 'Right box mess', tex: '\\frac{|S_R|}{|S|}I(S_R)', label: 'Weighted messiness of snacks going Right', mlTerm: 'Right child impurity', meaning: f.right ? `${f.right.total} snacks went right (messiness ${f.right.impurity.toFixed(2)}).` : 'Already a leaf box — no cut!', value: f.right ? `${((f.right.total / f.total) * f.right.impurity).toFixed(3)}` : '0', tone: 'd' },
                 ]}
                 substitutedTex={f.left && f.right ? `${gain.toFixed(3)} = ${f.impurity.toFixed(3)} - \\frac{${f.left.total}}{${f.total}}(${f.left.impurity.toFixed(2)}) - \\frac{${f.right.total}}{${f.total}}(${f.right.impurity.toFixed(2)})` : undefined}
               />
@@ -344,8 +352,8 @@ export default function DecisionTree() {
       footer={
         <div style={{ marginTop: 18 }}>
           <Panel
-            title="Tree diagram — hover any node to highlight its region on the plot"
-            actions={hoveredNode ? <span className="badge">Node n={hoveredNode.total} · {criterion === 'gini' ? 'G' : 'H'}={hoveredNode.impurity.toFixed(2)}</span> : undefined}
+            title="Tree diagram — hover any box to light up its cut on the plot"
+            actions={hoveredNode ? <span className="badge">Box n={hoveredNode.total} · {criterion === 'gini' ? 'G' : 'H'}={hoveredNode.impurity.toFixed(2)}</span> : undefined}
           >
             <div className="tree-scroll">
               <svg className="tree-svg" width={diagram.width} height={diagram.height} viewBox={`0 0 ${diagram.width} ${diagram.height}`}>
@@ -372,7 +380,7 @@ export default function DecisionTree() {
                       key={n.id}
                       className={`tree-node ${isActive ? 'active' : ''}`}
                       transform={`translate(${pn.x}, ${pn.y})`}
-                      onMouseEnter={() => { setHoveredId(n.id); setHasHovered(true) }}
+                      onMouseEnter={() => setHoveredId(n.id)}
                       onMouseLeave={() => setHoveredId(null)}
                     >
                       <rect className="node-box" x={-48} y={-24} width={96} height={48} rx={8} />
@@ -400,12 +408,15 @@ export default function DecisionTree() {
               </svg>
             </div>
           </Panel>
-          <MasteryCard
+          <StoryCheck
             path="/learn/decision-tree"
-            missionTitle="Inspect splits & generalize"
-            missionGoal="Hover any node in the tree diagram to highlight its box AND reach ≥ 85% test accuracy."
-            missionDone={hasHovered && testAcc >= 0.85}
-            missionStatus={`Node inspected: ${hasHovered ? '✓' : 'pending'} · Test acc: ${(testAcc * 100).toFixed(1)}%`}
+            experimentTitle="Catch Mochi splitting snacks!"
+            experimentPrompt="Hover any box in the tree diagram below to highlight its exact slice of the board — then click Grow level by level and watch test score peak and dip."
+            liveReaction={
+              hoveredNode
+                ? `Looking at box #${hoveredNode.id}: ${hoveredNode.total} snacks, messiness ${hoveredNode.impurity.toFixed(2)}.`
+                : `Right now: ${actualDepth} question layers, ${leaves} snack boxes, ${(testAcc * 100).toFixed(0)}% test accuracy.`
+            }
           />
           <LessonNav currentPath="/learn/decision-tree" />
         </div>
